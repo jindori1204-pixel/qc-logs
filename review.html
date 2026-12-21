@@ -293,6 +293,31 @@
       /* 첨부사진 인쇄 — 한 장씩 잘리지 않게 */
       .p-photos { display: flex; flex-wrap: wrap; gap: 4mm; margin-bottom: 4mm; }
       .p-photos img { max-width: 70mm; max-height: 70mm; border: 1px solid #000; page-break-inside: avoid; break-inside: avoid; }
+
+      /* ── 표 선 깔끔하게 (2026-12-21) ──
+         border-collapse 방식은 크롬 인쇄에서 표 맨 아래 선이 빠지거나(결재상태 줄), 페이지가 넘어가는 곳에서
+         선이 사라지고, 선 굵기가 들쭉날쭉해짐 → 칸마다 오른쪽·아래 선을 직접 긋는 방식으로 변경 */
+      #print-area, #print-area * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .p-meta, .p-table { border-collapse: separate !important; border-spacing: 0;
+        border-top: 0.75pt solid #000; border-left: 0; }
+      .p-meta td.p-l, .p-table td.p-l, .p-table th.p-l { border-left: 0.75pt solid #000 !important; }
+      .p-meta td, .p-table th, .p-table td { border: 0 !important;
+        border-right: 0.75pt solid #000 !important; border-bottom: 0.75pt solid #000 !important; }
+      /* 머리글이 있는 표: 머리글 칸이 윗선을 가짐 → 다음 페이지에 머리글이 반복될 때도 윗선이 그려짐 */
+      .p-table:has(> thead) { border-top: 0; }
+      .p-table > thead th { border-top: 0.75pt solid #000 !important; }
+      .p-table th, .p-meta .lbl { background: #ececec; }
+      .p-table, .p-meta { break-inside: auto; }
+      /* 병합 칸(rowspan)이 있는 줄은 통째로 '자르지 않기'가 걸려 페이지 아래가 비던 문제 → 줄이 아니라 칸 단위로 지정 */
+      .p-table tr { page-break-inside: auto !important; break-inside: auto !important; }
+      .p-table td, .p-table th { break-inside: avoid; }
+      .p-table td[rowspan] { break-inside: auto; }
+      /* 병합 칸 묶음(관리 구분)은 한 페이지에 같이 — 병합 칸이 페이지에서 잘리지 않게 */
+      .p-table tbody.p-grp { break-inside: avoid; page-break-inside: avoid; }
+      .p-meta { page-break-inside: avoid; break-inside: avoid; }
+      .p-section { break-after: avoid; }
+      .p-sign-box { border: 0.75pt solid #000; }
+      .p-sign-title { border-bottom: 0.75pt solid #000; }
     }
   </style>
 </head>
@@ -2587,6 +2612,25 @@ function printBase(r, title, bodyHtml) {
       <div class="p-sign-box"><div class="p-sign-title">작성자</div><div class="p-sign-name">${writerName}</div><div class="p-sign-stamp">(인)</div></div>
       <div class="p-sign-box"><div class="p-sign-title">확인자</div><div class="p-sign-name">${r.meta.reviewed ? (r.meta.confirmed_by||CONFIRMER) : ''}</div><div class="p-sign-stamp">(인)</div></div>
     </div>`;
+  markPrintLeftCells();
+}
+
+// 인쇄 표의 왼쪽 테두리는 맨 왼쪽 칸에만 그음 (표 전체에 그으면 페이지가 넘어갈 때 아래로 선이 삐져나옴)
+function markPrintLeftCells() {
+  document.querySelectorAll('#print-area table.p-table, #print-area table.p-meta').forEach(tbl => {
+    const taken = [];   // taken[row] = Set(col)
+    Array.from(tbl.rows).forEach((tr, ri) => {
+      taken[ri] = taken[ri] || new Set();
+      let col = 0;
+      Array.from(tr.cells).forEach(td => {
+        while (taken[ri].has(col)) col++;
+        if (col === 0) td.classList.add('p-l');
+        const rs = td.rowSpan || 1, cs = td.colSpan || 1;
+        for (let a = 0; a < rs; a++) { taken[ri + a] = taken[ri + a] || new Set(); for (let b = 0; b < cs; b++) taken[ri + a].add(col + b); }
+        col += cs;
+      });
+    });
+  });
 }
 
 function printTemp(r) {
@@ -2617,13 +2661,10 @@ function printHygiene(r) {
     const extraTxt = extraKeys.map(k => `${HYGIENE_EXTRA_LABELS[k].label}: ${c[k] ?? '—'}${HYGIENE_EXTRA_LABELS[k].unit}`).join(' / ');
     const v = c.value === true ? '예' : c.value === false ? '아니오' : (extraKeys.length ? '' : '—');
 
-    let cells = '';
+    let cells = '', head = '';
+    // 주기는 세로 병합 대신 구분 줄로 — 18줄짜리 병합 칸이 있으면 페이지 아래가 통째로 비어서 인쇄됨
     const samePhase = idx > 0 && meta[idx-1][1] === phase;
-    if (!samePhase) {
-      let span = 1;
-      for (let j = idx+1; j < meta.length && meta[j][1] === phase; j++) span++;
-      cells += `<td rowspan="${span}" style="text-align:center;font-weight:bold;">${phase}</td>`;
-    }
+    if (!samePhase) head = `<tr><td colspan="4" style="font-weight:bold;background:#ececec;">■ ${phase}</td></tr>`;
     const sameCat = idx > 0 && meta[idx-1][1] === phase && meta[idx-1][2] === category;
     if (!sameCat) {
       let span = 1;
@@ -2633,11 +2674,13 @@ function printHygiene(r) {
     cells += `<td>${c.text || id}</td>`;
     cells += `<td style="text-align:center;">${v}${extraTxt ? `<br><small>${extraTxt}</small>` : ''}</td>`;
     cells += `<td>${c.action||''}</td>`;
-    return `<tr>${cells}</tr>`;
-  }).join('');
+    // 관리 구분 묶음마다 <tbody class="p-grp"> — 인쇄할 때 묶음이 페이지에서 갈라지지 않음
+    const opens = !sameCat ? `${idx ? '</tbody>' : ''}<tbody class="p-grp">` : '';
+    return `${opens}${head}<tr>${cells}</tr>`;
+  }).join('') + '</tbody>';
 
   printBase(r, '일반위생관리 및 공정점검표', `
-    <table class="p-table"><thead><tr><th>주기</th><th>관리</th><th>점검내용</th><th>기록</th><th>조치</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="p-table"><thead><tr><th style="width:15%;">관리</th><th>점검내용</th><th style="width:16%;">기록</th><th style="width:18%;">조치</th></tr></thead>${rows}</table>
     ${r.notes ? `<div class="p-section">■ 특이사항</div><p>${r.notes}</p>` : ''}`);
 }
 
