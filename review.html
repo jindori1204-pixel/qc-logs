@@ -1013,6 +1013,7 @@ function wrapDetailTables() {
 }
 
 function closeModal() {
+  if (typeof illumEdit !== 'undefined') illumEdit = false;
   document.getElementById('modal-overlay').classList.remove('open');
   document.getElementById('modal-photos').innerHTML = '';   // 사진 영역 초기화
 }
@@ -2207,7 +2208,9 @@ function renderIllumModal(r) {
       <td style="text-align:center;">${i + 1}</td>
       <td>${p.name}</td>
       <td style="text-align:right;">${illumFmt(p.std)} Lux</td>
-      <td style="text-align:right;"><strong>${illumFmt(p.lux)} Lux</strong></td>
+      <td style="text-align:right;">${illumEdit
+        ? `<input type="number" min="0" step="1" inputmode="numeric" class="illum-lux-edit" data-idx="${i}" value="${p.lux ?? ''}" style="width:86px;padding:5px;border:1.5px solid #2e5f8a;border-radius:6px;text-align:right;font-size:14px;"> Lux`
+        : `<strong>${illumFmt(p.lux)} Lux</strong>${illumCorrected(r, p.id) ? ' <span title="수정된 값" style="color:#e65100;font-size:11px;">✏</span>' : ''}`}</td>
       <td style="text-align:center;">${illumJudge(p, true)}</td>
       <td>${thumbs}${add}</td></tr>`;
   }).join('');
@@ -2228,6 +2231,8 @@ function renderIllumModal(r) {
     <table class="detail-table"><thead><tr><th style="width:34px;">No</th><th style="text-align:left;">구분</th><th>조도기준</th><th>조도측정</th><th>결과</th><th style="text-align:left;">사진</th></tr></thead>
       <tbody>${rows}</tbody></table>
     <div id="illum-photo-status" style="font-size:12px;color:#2e7d32;min-height:16px;margin:-8px 0 8px;"></div>
+    ${illumEditBar(r)}
+    ${illumHistoryHtml(r)}
     ${devRows ? `<div class="alert-box"><h4>⚠ 이탈사항 및 조치내역</h4>
       <table class="detail-table" style="margin:6px 0 0;"><thead><tr><th>구분</th><th>이탈사항</th><th>조치내역</th><th>조치일자</th><th>조치자</th></tr></thead><tbody>${devRows}</tbody></table></div>` : ''}`;
 }
@@ -2258,6 +2263,93 @@ function printIllum(r) {
     <div class="p-section">■ 이탈사항 및 조치내역</div>
     <table class="p-table"><thead><tr><th>구분</th><th>이탈사항</th><th>조치내역</th><th>조치일자</th><th>조치자</th></tr></thead><tbody>${devRows}</tbody></table>
     ${photos ? `<div class="p-section" style="page-break-before:always;">■ 측정 사진</div><div>${photos}</div>` : ''}`);
+}
+
+
+// ── 측정값 수정 (잘못 입력한 값 정정 — 원래 값·수정일시·사유를 수정 이력으로 남김) ──
+let illumEdit = false;
+const illumCorrList = r => Array.isArray(r.corrections) ? r.corrections.filter(Boolean) : Object.values(r.corrections || {});
+const illumCorrected = (r, id) => illumCorrList(r).some(c => (c.changes || []).some(x => x.id === id));
+function illumEditBar(r) {
+  if (!illumEdit) return `<div style="margin:0 0 12px;"><button type="button" class="btn-print" onclick="illumStartEdit()">✏ 측정값 수정</button></div>`;
+  return `<div style="background:#fff8e1;border:1.5px solid #ffcc80;border-radius:8px;padding:10px 12px;margin:0 0 12px;">
+      <div style="font-size:13px;font-weight:bold;color:#8a4b00;margin-bottom:6px;">✏ 측정값 수정 중 — 고칠 값만 바꾸고 사유를 적어 저장하세요</div>
+      <input type="text" id="illum-edit-reason" placeholder="수정 사유 (예: 입력 오기 — 사진 확인 후 정정)" value="입력 오기 — 측정 사진 확인 후 정정"
+        style="width:100%;padding:8px;border:1.5px solid #ddd;border-radius:6px;font-size:13px;font-family:inherit;margin-bottom:8px;">
+      <button type="button" class="btn-approve" onclick="illumSaveEdit()">수정 저장</button>
+      <button type="button" class="btn-print" onclick="illumCancelEdit()">취소</button>
+      <span id="illum-edit-status" style="font-size:12px;margin-left:6px;"></span>
+      <div style="font-size:11.5px;color:#8a4b00;margin-top:6px;">※ 저장하면 적합/부적합이 다시 판정되고, 결재완료 기록은 다시 결재 대기로 바뀝니다.</div>
+    </div>`;
+}
+function illumHistoryHtml(r) {
+  const list = illumCorrList(r);
+  if (!list.length) return '';
+  return `<div style="font-size:12px;color:#555;background:#f7f9fc;border-radius:8px;padding:8px 10px;margin-bottom:12px;">
+    <b>수정 이력</b>${list.map(c => `<div style="margin-top:3px;">${new Date(c.at).toLocaleString('ko-KR')} · ${c.by || ''} · ${c.reason || ''}<br>
+      ${(c.changes || []).map(x => `${x.name}: ${illumFmt(x.from)} → <b>${illumFmt(x.to)}</b> Lux`).join(' / ')}</div>`).join('')}</div>`;
+}
+function illumRerender() {
+  const r = currentRecords[selectedId];
+  document.getElementById('modal-content').innerHTML = renderIllumModal(r);
+  wrapDetailTables();
+}
+function illumStartEdit() { illumEdit = true; illumRerender(); }
+function illumCancelEdit() { illumEdit = false; illumRerender(); }
+async function illumSaveEdit() {
+  const r = currentRecords[selectedId];
+  const pts = illumPoints(r);
+  const reason = (document.getElementById('illum-edit-reason').value || '').trim();
+  const st = document.getElementById('illum-edit-status');
+  if (!reason) { st.style.color = '#c62828'; st.textContent = '수정 사유를 입력하세요.'; return; }
+  const changes = [];
+  let bad = false;
+  document.querySelectorAll('.illum-lux-edit').forEach(inp => {
+    const i = Number(inp.dataset.idx), p = pts[i];
+    if (inp.value === '' || isNaN(parseFloat(inp.value)) || parseFloat(inp.value) < 0) { bad = true; return; }
+    const v = parseFloat(inp.value);
+    if (v !== p.lux) changes.push({ idx: i, id: p.id, name: p.name, from: p.lux, to: v });
+  });
+  if (bad) { st.style.color = '#c62828'; st.textContent = '측정값을 확인하세요.'; return; }
+  if (!changes.length) { illumCancelEdit(); return; }
+
+  // 새 값으로 재판정 + 이탈사항 정리
+  const newPts = pts.map((p, i) => {
+    const c = changes.find(x => x.idx === i);
+    if (!c) return p;
+    return Object.assign({}, p, { lux: c.to, result: c.to >= p.std ? 'ok' : 'ng' });
+  });
+  const oldDev = illumDevMap(r);
+  const devs = newPts.filter(p => p.result === 'ng').map(p => {
+    const d = oldDev[p.id];
+    const changed = changes.some(x => x.id === p.id);
+    return (d && !changed) ? d : { id: p.id, name: p.name, lux: p.lux, std: p.std,
+      deviation: `${p.name} 조도 ${illumFmt(p.lux)} Lux — 기준(${p.std} Lux) 미달`, action: d ? d.action || '' : '', action_date: d ? d.action_date || '' : '', action_by: d ? d.action_by || '' : '' };
+  });
+  const corr = illumCorrList(r).concat([{ at: Date.now(), by: '조회·결재 화면', reason,
+    changes: changes.map(({ id, name, from, to }) => ({ id, name, from, to })) }]);
+  const wasReviewed = !!r.meta.reviewed;
+  const patch = {
+    points: newPts, deviations: devs.length ? devs : null, ng_count: devs.length, has_alert: devs.length > 0, corrections: corr,
+    'meta/reviewed': false, 'meta/reviewed_at': null, 'meta/confirmed_by': null, 'meta/modified_at': Date.now()
+  };
+  st.style.color = '#555'; st.textContent = '저장 중…';
+  try {
+    const res = await fetch(`${FIREBASE_URL}/${r._path}/${selectedId}.json`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    r.points = newPts; r.deviations = patch.deviations; r.ng_count = devs.length; r.has_alert = devs.length > 0; r.corrections = corr;
+    r.meta = Object.assign({}, r.meta, { reviewed: false, reviewed_at: null, confirmed_by: null, modified_at: patch['meta/modified_at'] });
+    illumEdit = false;
+    openModal(selectedId);
+    const s2 = document.getElementById('illum-photo-status');
+    if (s2) { s2.style.color = '#2e7d32'; s2.textContent = `${changes.length}곳 수정 완료 ✓${wasReviewed ? ' — 다시 결재 대기로 바뀌었습니다' : ''}`; }
+    renderList(currentRecords);
+  } catch (e) {
+    console.error(e);
+    st.style.color = '#c62828';
+    st.textContent = isLocalFile() ? '파일을 직접 열어서 저장할 수 없습니다 — 인터넷 주소로 열어주세요.' : '저장 실패 — 인터넷 연결을 확인해주세요.';
+  }
 }
 
 // 상세에서 지점별 사진 추가·삭제 (바로 저장)
