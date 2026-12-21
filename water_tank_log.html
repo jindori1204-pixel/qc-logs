@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a3a5c">
+  <title>저수조 위생점검 일지 — ㈜위드프레쉬</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 14px; background: #f0f2f5; color: #222; }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px 14px 40px; }
+    .page-header { text-align: center; padding: 18px 0 14px; }
+    .page-header h1 { font-size: 19px; font-weight: bold; color: #1a3a5c; letter-spacing: 1px; }
+    .page-header p { font-size: 12px; color: #888; margin-top: 3px; }
+
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 5px rgba(0,0,0,.08); }
+    .section-title { font-size: 13px; font-weight: bold; color: #1a3a5c; border-left: 4px solid #1a3a5c; padding-left: 8px; margin-bottom: 14px; }
+    .section-sub { font-size: 11px; color: #888; margin-left: 6px; font-weight: normal; }
+
+    .status { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 8px; line-height: 1.5; }
+    .status.todo { background: #fff3e0; color: #8a4b00; border: 1.5px solid #ffcc80; }
+    .status.done { background: #e8f5e9; color: #1b5e20; border: 1.5px solid #a5d6a7; }
+    .status.wait { background: #eef2f6; color: #607080; }
+    .status.clean { background: #e3f2fd; color: #0d47a1; border: 1.5px solid #90caf9; }
+    .status.due { background: #ffebee; color: #b71c1c; border: 1.5px solid #ef9a9a; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; }
+    .field input, .field select, .field textarea { width: 100%; padding: 10px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #1a3a5c; outline: none; }
+    .field.full { grid-column: 1/-1; }
+    .field textarea { min-height: 60px; resize: vertical; }
+
+    .all-ok { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
+    .all-ok button { padding: 7px 12px; border: 1.5px solid #2e7d32; color: #2e7d32; background: #fff; border-radius: 8px; font-size: 12.5px; font-weight: bold; cursor: pointer; font-family: inherit; }
+
+    .grp { margin-bottom: 12px; }
+    .grp-title { background: #1a3a5c; color: #fff; font-size: 12.5px; font-weight: bold; padding: 6px 10px; border-radius: 6px 6px 0 0; }
+    .item { border: 1.5px solid #e6eaef; border-top: none; padding: 10px; display: flex; align-items: center; gap: 8px; }
+    .item:last-child { border-radius: 0 0 6px 6px; }
+    .item.ng { background: #fff6f6; }
+    .item-text { flex: 1; font-size: 13.5px; line-height: 1.4; }
+    .yn { display: flex; gap: 4px; flex: 0 0 auto; }
+    .yn button { width: 54px; padding: 9px 0; border: 1.5px solid #ddd; background: #fff; border-radius: 8px; font-size: 13px; font-weight: bold; color: #888; cursor: pointer; font-family: inherit; }
+    .yn button.on-ok { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+    .yn button.on-ng { background: #c62828; border-color: #c62828; color: #fff; }
+    .item-action { display: none; padding: 8px 10px 10px; border: 1.5px solid #ffcdd2; border-top: none; background: #fff8f8; }
+    .item-action.show { display: block; }
+    .item-action textarea { width: 100%; padding: 8px; border: 1.5px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; min-height: 48px; }
+
+    .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: bold; color: #0d47a1; }
+    .toggle-row input { width: 20px; height: 20px; }
+    #clean-wrap { display: none; margin-top: 14px; }
+    .std-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 12px; }
+    .std-table th, .std-table td { border: 1px solid #dde3ea; padding: 6px; text-align: center; }
+    .std-table th { background: #f2f6fb; color: #34495e; }
+    .tank { border: 1.5px solid #e6eaef; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+    .tank.ok { border-color: #a5d6a7; } .tank.ng { border-color: #ef9a9a; background: #fffafa; }
+    .tank-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .tank-head input { width: 130px; padding: 6px 8px; border: 1.5px solid #ddd; border-radius: 6px; font-size: 13.5px; font-weight: bold; font-family: inherit; }
+    .tank-head button { border: none; background: none; color: #c62828; font-size: 12.5px; cursor: pointer; }
+    .tank-vals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .tank-vals label { font-size: 11px; color: #777; display: block; margin-bottom: 3px; }
+    .tank-vals input { width: 100%; padding: 8px 6px; border: 1.5px solid #ddd; border-radius: 6px; font-size: 15px; text-align: center; font-family: inherit; }
+    .judge { font-size: 12px; margin-top: 6px; font-weight: bold; color: #999; }
+    .judge.ok { color: #2e7d32; } .judge.ng { color: #c62828; }
+    .btn-add { width: 100%; padding: 9px; border: 1.5px dashed #90a4ae; background: #fff; border-radius: 8px; color: #546e7a; font-size: 13px; cursor: pointer; font-family: inherit; }
+
+    .photo-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .btn-photo { display: inline-block; padding: 8px 12px; background: #2e5f8a; color: #fff; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .thumbs { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .thumb { position: relative; width: 64px; height: 64px; border: 1.5px solid #ddd; border-radius: 8px; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; cursor: pointer; }
+    .photo-none { font-size: 11.5px; color: #bbb; }
+
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .summary div { background: #f5f8fc; border-radius: 8px; padding: 10px 4px; }
+    .summary .n { font-size: 20px; font-weight: bold; color: #1a3a5c; }
+    .summary .ng .n { color: #c62828; }
+    .summary .l { font-size: 11.5px; color: #777; margin-top: 2px; }
+
+    .late-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; }
+    .late-row input { width: 18px; height: 18px; }
+    #late-note-wrap { display: none; margin-top: 8px; }
+    .btn-save { width: 100%; padding: 16px; background: #1a3a5c; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; font-family: inherit; letter-spacing: 1px; margin-top: 4px; }
+    .btn-save:disabled { background: #aab; }
+    .note { font-size: 11.5px; color: #888; line-height: 1.6; margin-top: 6px; }
+    .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); max-width: 90%; background: #333; color: #fff; padding: 12px 22px; border-radius: 24px; font-size: 13.5px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 999; }
+    .toast.show { opacity: 1; } .toast.success { background: #2e7d32; } .toast.error { background: #c62828; }
+    @media (max-width: 420px) { .yn button { width: 48px; } .item-text { font-size: 13px; } }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="page-header">
+    <h1>저수조 위생점검 일지</h1>
+    <p>㈜위드프레쉬 · 점검 월 1회 · 청소 반기 1회(6개월)</p>
+  </div>
+
+  <div class="status wait" id="month-status">이번 달 점검 기록 확인 중…</div>
+  <div class="status wait" id="clean-status">청소 주기 확인 중…</div>
+
+  <div class="card">
+    <div class="section-title">■ 점검정보</div>
+    <div class="info-grid">
+      <div class="field"><label>점검일자</label><input type="date" id="date" onchange="checkStatus()"></div>
+      <div class="field"><label>점검자</label>
+        <select id="inspector"><option value="">선택하세요</option><option value="전혜진 계장">전혜진 계장</option><option value="김현우 부장">김현우 부장</option></select>
+      </div>
+      <div class="field full"><label>승인자</label>
+        <select id="confirmer"><option value="">선택하세요</option><option value="김현우 부장">김현우 부장</option></select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">■ 점검내용 <span class="section-sub">양호 / 불량 선택 — 불량이면 조치내용 입력</span></div>
+    <div class="all-ok"><button type="button" onclick="setAll('ok')">전체 양호</button></div>
+    <div id="items"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">■ 점검 사진 <span class="section-sub">선택 — 저수조 외관·덮개 시건장치 등</span></div>
+    <div class="photo-row">
+      <label class="btn-photo">📷 사진<input type="file" accept="image/*" capture="environment" multiple hidden onchange="addPhotos(this,'check')"></label>
+      <span class="thumbs" id="thumbs-check"><span class="photo-none">최대 4장</span></span>
+    </div>
+  </div>
+
+  <!-- 청소 기록 (반기 1회) -->
+  <div class="card">
+    <label class="toggle-row"><input type="checkbox" id="cleaned" onchange="toggleClean()"> 이번 달 저수조 청소 실시 (반기 1회)</label>
+    <div id="clean-wrap">
+      <div class="info-grid" style="margin-bottom:12px;">
+        <div class="field"><label>청소일자</label><input type="date" id="clean_date"></div>
+        <div class="field"><label>실시 방법</label>
+          <select id="clean_method" onchange="document.getElementById('vendor-wrap').style.display=this.value==='외부 위탁'?'block':'none'">
+            <option value="자체 청소">자체 청소</option><option value="외부 위탁">외부 위탁 (저수조청소업자)</option>
+          </select>
+        </div>
+        <div class="field full" id="vendor-wrap" style="display:none;"><label>청소 업체명</label><input type="text" id="clean_vendor" placeholder="업체명 (증빙서류 보관)"></div>
+        <div class="field full"><label>청소 내용</label>
+          <textarea id="clean_detail">물 배수 → 바닥·벽면 이물(찌꺼기) 제거 → 락스 희석액으로 벽면·바닥 세척 → 헹굼 → 잔류 용제 확인 → 물기 제거 후 알코올 소독 → 급수 후 잔류염소 확인</textarea>
+        </div>
+      </div>
+
+      <div style="font-size:12.5px;font-weight:bold;color:#1a3a5c;margin-bottom:6px;">청소 후 수질검사 <span class="section-sub">저수조 청소 등 위생관리 행동요령 기준</span></div>
+      <table class="std-table">
+        <tr><th>항목</th><th>잔류염소 (유리잔류염소)</th><th>pH</th><th>탁도</th></tr>
+        <tr><td>기준</td><td>0.1 ~ 4.0 mg/L</td><td>5.8 ~ 8.5</td><td>0.5 NTU 이하</td></tr>
+      </table>
+      <div id="tanks"></div>
+      <button type="button" class="btn-add" onclick="addTank()">+ 탱크 추가</button>
+      <div class="note">※ 잔류염소는 필수, pH·탁도는 측정한 경우에만 입력 (빈칸이면 판정에서 제외)<br>※ 1 ppm = 1 mg/L</div>
+
+      <div style="font-size:12.5px;font-weight:bold;color:#1a3a5c;margin:14px 0 6px;">청소 사진 <span class="section-sub">청소 전·중·후, 잔류염소 시험지</span></div>
+      <div class="photo-row">
+        <label class="btn-photo">📷 사진<input type="file" accept="image/*" multiple hidden onchange="addPhotos(this,'clean')"></label>
+        <span class="thumbs" id="thumbs-clean"><span class="photo-none">최대 8장</span></span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">■ 점검 결과</div>
+    <div class="summary">
+      <div><div class="n" id="sum-done">0</div><div class="l">점검 / 18</div></div>
+      <div><div class="n" id="sum-ok">0</div><div class="l">양호</div></div>
+      <div class="ng"><div class="n" id="sum-ng">0</div><div class="l">불량</div></div>
+    </div>
+    <div class="field" style="margin-top:12px;"><label>특이사항</label><textarea id="notes" placeholder="특이사항이 없으면 비워두세요"></textarea></div>
+  </div>
+
+  <div class="card">
+    <label class="late-row"><input type="checkbox" id="late_entry" onchange="document.getElementById('late-note-wrap').style.display=this.checked?'block':'none'"> 사후 전산입력 (종이 일지를 옮겨 적는 경우)</label>
+    <div id="late-note-wrap" class="field"><label>근거</label><input type="text" id="late_note" placeholder="예) 종이 저수조 위생점검 일지 원본 기준 이기"></div>
+  </div>
+
+  <button class="btn-save" id="btn-save" onclick="saveRecord()">저 장 하 기</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const FIREBASE_URL = 'https://withfresh-haccp-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB_NODE = 'water_tank_logs';
+// 청소 주기: 반기(6개월) 1회 — 전산 기록이 없을 때 기준으로 쓸 최근 청소월 (종이 기록 기준)
+const LAST_CLEAN_FALLBACK = '2026-12';
+const CLEAN_INTERVAL_MONTHS = 6;
+
+// 실물 「저수조 위생점검 일지」 양식과 같은 항목·순서
+const GROUPS = [
+  { pos: '일반사항', items: [
+    ['g1', '청결하며 쓰레기·오물 등이 놓여 있지 않는가?'],
+    ['g2', '저수조 주위에 고인 물, 용수 등은 없는가?'],
+    ['g3', '저수조의 출입구, 덮개의 시건장치는 안전한가?'],
+    ['g4', '자동제어 및 수위 조절 장치는 정상적으로 작동되는가?'] ]},
+  { pos: '본체', items: [
+    ['b1', '균열 또는 누수 되는 부분이 없는가?'],
+    ['b2', '출입구나 접합부의 틈으로 빗물 등이 들어가는 곳은 없는가?'],
+    ['b3', '각종 배관의 접합 부분은 고정되고 방수·밀폐되어 있는가?'] ]},
+  { pos: '상부', items: [
+    ['u1', '물을 오염시킬 우려가 있는 것이 없는가?'],
+    ['u2', '물이 고이거나 먼지 등 위생에 해로운 것은 없는가?'] ]},
+  { pos: '내부', items: [
+    ['i1', '오물, 녹 발생, 침식물, 오염, 도장의 떨어짐은 없는가?'],
+    ['i2', '수중 및 수면에 부유물질(浮遊物質)이 없는가?'] ]},
+  { pos: '월류관·통기관', items: [
+    ['o1', '관의 끝부분으로부터 위생에 해로운 물질이 들어가지는 않는가?'],
+    ['o2', '관 끝부분의 방충망은 훼손 부분은 없는가?'],
+    ['o3', '망눈의 크기는 작은 동물 등의 침입을 막을 수 있게 되어 있는가?'] ]},
+  { pos: '냄새', items: [['s1', '물에 냄새가 나지 않는가?']] },
+  { pos: '맛', items: [['t1', '물이 이상한 맛은 없는가?']] },
+  { pos: '색도', items: [['c1', '물에 이상한 색이 나타나지는 않는가?']] },
+  { pos: '기타', items: [
+    ['e1', '볼탑 및 자동제어 밸브 상태는 정상인가? (침수사고 예방)'],
+    ['e2', '저수위·고수위 알람은 정상 작동하는가?'] ]},
+];
+const ITEMS = GROUPS.flatMap(g => g.items.map(([id, text]) => ({ id, text, pos: g.pos })));
+const VAL = {};                       // id -> 'ok' | 'ng'
+const PHOTOS = { check: [], clean: [] };
+const MAXP = { check: 4, clean: 8 };
+let TANKS = [{ name: '제1탱크' }, { name: '제2탱크' }, { name: '제3탱크' }];
+
+const pad = n => String(n).padStart(2, '0');
+const todayStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+function renderItems() {
+  document.getElementById('items').innerHTML = GROUPS.map(g => `
+    <div class="grp"><div class="grp-title">${g.pos}</div>
+      ${g.items.map(([id, text]) => `
+        <div class="item" id="it-${id}">
+          <div class="item-text">${text}</div>
+          <div class="yn">
+            <button type="button" id="ok-${id}" onclick="setVal('${id}','ok')">양호</button>
+            <button type="button" id="ng-${id}" onclick="setVal('${id}','ng')">불량</button>
+          </div>
+        </div>
+        <div class="item-action" id="act-${id}"><textarea id="action-${id}" placeholder="불량 내용 및 조치 (예: 덮개 시건장치 파손 → 자물쇠 교체)"></textarea></div>`).join('')}
+    </div>`).join('');
+}
+function setVal(id, v) {
+  VAL[id] = v;
+  document.getElementById('ok-' + id).className = v === 'ok' ? 'on-ok' : '';
+  document.getElementById('ng-' + id).className = v === 'ng' ? 'on-ng' : '';
+  document.getElementById('it-' + id).className = 'item' + (v === 'ng' ? ' ng' : '');
+  document.getElementById('act-' + id).className = 'item-action' + (v === 'ng' ? ' show' : '');
+  updateSummary();
+}
+function setAll(v) { ITEMS.forEach(it => { if (!VAL[it.id] || v === 'ok') setVal(it.id, v); }); }
+function updateSummary() {
+  const vals = ITEMS.map(it => VAL[it.id]);
+  document.getElementById('sum-done').textContent = vals.filter(Boolean).length;
+  document.getElementById('sum-ok').textContent = vals.filter(v => v === 'ok').length;
+  document.getElementById('sum-ng').textContent = vals.filter(v => v === 'ng').length;
+}
+
+// ── 청소 / 탱크별 수질 ──
+function toggleClean() {
+  const on = document.getElementById('cleaned').checked;
+  document.getElementById('clean-wrap').style.display = on ? 'block' : 'none';
+  if (on && !document.getElementById('clean_date').value) document.getElementById('clean_date').value = document.getElementById('date').value;
+}
+const num = v => (v === '' || v === null || v === undefined || isNaN(parseFloat(v))) ? null : parseFloat(v);
+function judgeTank(t) {
+  const cl = num(t.cl), ph = num(t.ph), tu = num(t.turb);
+  if (cl === null) return null;
+  const bad = [];
+  if (cl < 0.1 || cl > 4.0) bad.push('잔류염소');
+  if (ph !== null && (ph < 5.8 || ph > 8.5)) bad.push('pH');
+  if (tu !== null && tu > 0.5) bad.push('탁도');
+  return { ok: !bad.length, bad };
+}
+function syncTanks() {
+  document.querySelectorAll('.tank').forEach((el, i) => {
+    TANKS[i] = { name: el.querySelector('[data-k=name]').value.trim(), cl: el.querySelector('[data-k=cl]').value,
+                 ph: el.querySelector('[data-k=ph]').value, turb: el.querySelector('[data-k=turb]').value };
+  });
+}
+function renderTanks() {
+  document.getElementById('tanks').innerHTML = TANKS.map((t, i) => `
+    <div class="tank" id="tank-${i}">
+      <div class="tank-head"><input data-k="name" value="${esc(t.name)}" oninput="onTank(${i})">
+        ${TANKS.length > 1 ? `<button type="button" onclick="removeTank(${i})">삭제</button>` : ''}</div>
+      <div class="tank-vals">
+        <div><label>잔류염소 (mg/L)</label><input data-k="cl" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(t.cl)}" oninput="onTank(${i})"></div>
+        <div><label>pH</label><input data-k="ph" type="number" step="0.1" min="0" inputmode="decimal" value="${esc(t.ph)}" oninput="onTank(${i})"></div>
+        <div><label>탁도 (NTU)</label><input data-k="turb" type="number" step="0.01" min="0" inputmode="decimal" value="${esc(t.turb)}" oninput="onTank(${i})"></div>
+      </div>
+      <div class="judge" id="tj-${i}">미입력</div>
+    </div>`).join('');
+  TANKS.forEach((_, i) => onTank(i));
+}
+function onTank(i) {
+  syncTanks();
+  const j = judgeTank(TANKS[i]);
+  const el = document.getElementById('tj-' + i), box = document.getElementById('tank-' + i);
+  if (!j) { el.className = 'judge'; el.textContent = '미입력'; box.className = 'tank'; return; }
+  el.className = 'judge ' + (j.ok ? 'ok' : 'ng');
+  el.textContent = j.ok ? '적합' : `부적합 — ${j.bad.join(', ')} 기준 이탈 (재세척·헹굼 후 재측정)`;
+  box.className = 'tank ' + (j.ok ? 'ok' : 'ng');
+}
+function addTank() { syncTanks(); TANKS.push({ name: `제${TANKS.length + 1}탱크` }); renderTanks(); }
+function removeTank(i) { syncTanks(); TANKS.splice(i, 1); renderTanks(); }
+
+// ── 사진 ──
+function compressImage(file, maxSide = 900, quality = 0.62) {
+  return new Promise((resolve, reject) => {
+    if (!file.type || file.type.indexOf('image/') !== 0) { reject(new Error('not an image')); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read fail'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('decode fail'));
+      img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const s = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+        let q = quality, url = c.toDataURL('image/jpeg', q);
+        while (url.length > 400 * 1024 && q > 0.35) { q -= 0.1; url = c.toDataURL('image/jpeg', q); }
+        resolve(url);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+async function addPhotos(input, key) {
+  const files = Array.from(input.files || []); input.value = '';
+  let skipped = 0;
+  for (const f of files) {
+    if (PHOTOS[key].length >= MAXP[key]) { skipped++; continue; }
+    try { PHOTOS[key].push(await compressImage(f)); } catch (e) { showToast('이미지를 불러오지 못했습니다.', 'error'); }
+  }
+  if (skipped) showToast(`사진은 최대 ${MAXP[key]}장입니다.`, 'error');
+  renderThumbs(key);
+}
+function removePhoto(key, i) { PHOTOS[key].splice(i, 1); renderThumbs(key); }
+function renderThumbs(key) {
+  const l = PHOTOS[key];
+  document.getElementById('thumbs-' + key).innerHTML = l.length
+    ? l.map((src, i) => `<span class="thumb"><img src="${src}" alt=""><button type="button" onclick="removePhoto('${key}',${i})">✕</button></span>`).join('')
+    : `<span class="photo-none">최대 ${MAXP[key]}장</span>`;
+}
+
+// ── 이번 달 점검 여부 + 다음 청소 예정 ──
+let monthHasRecord = false;
+function addMonths(ym, n) { let [y, m] = ym.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12 + 12) % 12 + 1; return `${y}-${pad(m)}`; }
+async function checkStatus() {
+  const date = document.getElementById('date').value; if (!date) return;
+  const [y, m] = date.split('-');
+  const ms = document.getElementById('month-status'), cs = document.getElementById('clean-status');
+  try {
+    const d = await fetch(`${FIREBASE_URL}/${DB_NODE}/${y}/${m}.json?shallow=true`).then(r => r.json());
+    monthHasRecord = !!(d && Object.keys(d).length);
+    ms.className = 'status ' + (monthHasRecord ? 'done' : 'todo');
+    ms.textContent = monthHasRecord ? `✔ ${y}년 ${Number(m)}월 저수조 점검 기록이 이미 있습니다. 재점검한 경우에만 추가로 저장하세요.`
+                                    : `⚠ ${y}년 ${Number(m)}월 저수조 위생점검 기록이 아직 없습니다. (월 1회)`;
+  } catch (e) { ms.className = 'status wait'; ms.textContent = '기록 확인 실패 — 인터넷 연결을 확인하세요. (저장은 가능합니다)'; }
+  // 최근 청소: 전산 기록 중 가장 최근 청소월, 없으면 종이 기록 기준
+  let last = LAST_CLEAN_FALLBACK, src = '종이 기록';
+  try {
+    const meta = await fetch(`${FIREBASE_URL}/water_tank_meta.json`).then(r => r.json());
+    if (meta && meta.last_clean && meta.last_clean.slice(0, 7) >= last) { last = meta.last_clean.slice(0, 7); src = '전산 기록'; }
+  } catch (e) {}
+  const next = addMonths(last, CLEAN_INTERVAL_MONTHS), cur = date.slice(0, 7);
+  const [ly, lm] = last.split('-'), [ny, nm] = next.split('-');
+  cs.className = 'status ' + (cur >= next ? 'due' : 'clean');
+  cs.textContent = (cur >= next ? '🧽 저수조 청소 시기입니다 — ' : '🧽 ') + `최근 청소 ${ly}년 ${Number(lm)}월(${src}) → 다음 청소 예정 ${ny}년 ${Number(nm)}월 (반기 1회)`;
+}
+
+// ── 저장 ──
+async function saveRecord() {
+  const date = document.getElementById('date').value;
+  const inspector = document.getElementById('inspector').value, confirmer = document.getElementById('confirmer').value;
+  const late = document.getElementById('late_entry').checked, lateNote = document.getElementById('late_note').value.trim();
+  if (!date) return showToast('점검일자를 입력하세요.', 'error');
+  if (date > todayStr()) return showToast('점검일자가 오늘 이후입니다.', 'error');
+  if (!inspector) return showToast('점검자를 선택하세요.', 'error');
+  if (!confirmer) return showToast('승인자를 선택하세요.', 'error');
+  const miss = ITEMS.filter(it => !VAL[it.id]);
+  if (miss.length) { document.getElementById('it-' + miss[0].id).scrollIntoView({ behavior: 'smooth', block: 'center' }); return showToast(`미점검 항목 ${miss.length}개 — 양호/불량을 선택하세요.`, 'error'); }
+  const ngNoAction = ITEMS.filter(it => VAL[it.id] === 'ng' && !document.getElementById('action-' + it.id).value.trim());
+  if (ngNoAction.length) { document.getElementById('action-' + ngNoAction[0].id).focus(); return showToast('불량 항목의 조치내용을 입력하세요.', 'error'); }
+  if (late && !lateNote) return showToast('사후입력 근거를 입력하세요.', 'error');
+
+  let cleaning = null;
+  if (document.getElementById('cleaned').checked) {
+    syncTanks();
+    const cdate = document.getElementById('clean_date').value;
+    if (!cdate) return showToast('청소일자를 입력하세요.', 'error');
+    const tanks = TANKS.filter(t => t.name).map(t => {
+      const j = judgeTank(t);
+      return { name: t.name, cl: num(t.cl), ph: num(t.ph), turb: num(t.turb), result: j ? (j.ok ? 'ok' : 'ng') : null, bad: j && !j.ok ? j.bad : null };
+    });
+    if (!tanks.length || tanks.some(t => t.cl === null)) return showToast('탱크별 잔류염소 값을 입력하세요.', 'error');
+    const method = document.getElementById('clean_method').value;
+    const vendor = document.getElementById('clean_vendor').value.trim();
+    if (method === '외부 위탁' && !vendor) return showToast('청소 업체명을 입력하세요.', 'error');
+    cleaning = { date: cdate, method, vendor: method === '외부 위탁' ? vendor : '', detail: document.getElementById('clean_detail').value.trim(),
+                 tanks, all_ok: tanks.every(t => t.result === 'ok'), photos: PHOTOS.clean.length ? PHOTOS.clean : null,
+                 next_due: addMonths(cdate.slice(0, 7), CLEAN_INTERVAL_MONTHS) };
+  }
+  if (monthHasRecord && !confirm('이 달에 이미 저수조 점검 기록이 있습니다. 추가로 저장할까요?')) return;
+
+  const checks = {};
+  ITEMS.forEach(it => { checks[it.id] = { pos: it.pos, text: it.text, value: VAL[it.id], action: VAL[it.id] === 'ng' ? document.getElementById('action-' + it.id).value.trim() : '' }; });
+  const ngCount = ITEMS.filter(it => VAL[it.id] === 'ng').length;
+  const meta = { date, inspector, confirmer, period: 'monthly', created_at: Date.now(), reviewed: false, reviewed_at: null };
+  if (late) Object.assign(meta, { late_entry: true, late_entered_on: todayStr(), late_note: lateNote });
+  const payload = { meta, checks, ng_count: ngCount, notes: document.getElementById('notes').value.trim(),
+                    photos: PHOTOS.check.length ? PHOTOS.check : null, cleaning,
+                    has_alert: ngCount > 0 || (cleaning ? !cleaning.all_ok : false) };
+  const [y, m] = date.split('-');
+  const btn = document.getElementById('btn-save'); btn.disabled = true; btn.textContent = '저장 중...';
+  try {
+    const res = await fetch(`${FIREBASE_URL}/${DB_NODE}/${y}/${m}.json`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (cleaning) {   // 다음 청소 예정 계산용 — 최근 청소일만 따로 보관
+      try {
+        const cur = await fetch(`${FIREBASE_URL}/water_tank_meta.json`).then(r => r.json());
+        if (!cur || !cur.last_clean || cleaning.date > cur.last_clean)
+          await fetch(`${FIREBASE_URL}/water_tank_meta.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ last_clean: cleaning.date }) });
+      } catch (e) { console.warn(e); }
+    }
+    showToast(`저장 완료! ✓  양호 ${18 - ngCount} · 불량 ${ngCount}${cleaning ? ' · 청소 기록 포함' : ''}`, 'success');
+    setTimeout(() => location.reload(), 2400);
+  } catch (e) { console.error(e); showToast('저장 실패 — 네트워크를 확인하세요.', 'error'); }
+  finally { btn.disabled = false; btn.textContent = '저 장 하 기'; }
+}
+function showToast(msg, type) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.className = `toast show ${type || ''}`;
+  setTimeout(() => { t.className = 'toast'; }, 3500);
+}
+(function init() {
+  const q = new URLSearchParams(location.search).get('date');
+  document.getElementById('date').value = /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : todayStr();
+  renderItems(); renderTanks(); checkStatus();
+})();
+</script>
+</body>
+</html>

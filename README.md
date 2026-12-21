@@ -8,7 +8,7 @@ HACCP 일지를 휴대폰·태블릿 브라우저로 작성하고, PC에서 조�
 | 페이지 | 주소 | 용도 |
 |---|---|---|
 | 메뉴 (첫 화면) | https://jindori1204-pixel.github.io/qc-logs/ | 모든 일지로 이동 |
-| 조회·결재 | https://jindori1204-pixel.github.io/qc-logs/review.html | 전체 일지 조회·결재·인쇄 (15개 탭) |
+| 조회·결재 | https://jindori1204-pixel.github.io/qc-logs/review.html | 전체 일지 조회·결재·인쇄 (16개 탭) |
 | 온도 점검 일지 | https://jindori1204-pixel.github.io/qc-logs/temperature_log.html | 냉장·냉동고 온도 (1일 3회) |
 | 일반위생관리 점검표 | https://jindori1204-pixel.github.io/qc-logs/hygiene_log.html | 일일·주간·월간·분기·연간 위생점검 |
 | 방충·방서 점검표 | https://jindori1204-pixel.github.io/qc-logs/pest_log.html | 포충등·트랩 점검 |
@@ -21,6 +21,7 @@ HACCP 일지를 휴대폰·태블릿 브라우저로 작성하고, PC에서 조�
 | CCP 모니터링일지 | https://jindori1204-pixel.github.io/qc-logs/ccp_monitor_log.html | CCP-1B 세척 · CCP-1BC 소독·헹굼 · CCP-2P 금속검출 (현장 태블릿) |
 | CCP 검증점검표 | https://jindori1204-pixel.github.io/qc-logs/ccp_log.html | 금속검출·소독·세척 CCP 검증 |
 | 원료입고 | https://jindori1204-pixel.github.io/qc-logs/incoming_log.html | 원료 입고 기록 |
+| 저수조 위생점검 일지 | https://jindori1204-pixel.github.io/qc-logs/water_tank_log.html | 18개 항목 양호/불량 · 월 1회 · 청소(반기 1회) 시 탱크별 잔류염소·pH·탁도 판정, 다음 청소 예정 표시 |
 | 조도 측정 기록부 | https://jindori1204-pixel.github.io/qc-logs/illuminance_log.html | 14개 지점 조도(Lux) · 월 1회(매월 초) · 기준 미달 시 부적합 자동판정 |
 | MF 산지직송 검품일지 | https://jindori1204-pixel.github.io/qc-logs/mf_inspection_log.html | MF 출고품 검품 (검품기준서 WF-QC-104) |
 

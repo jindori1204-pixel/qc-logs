@@ -354,6 +354,7 @@
   <button class="log-tab" data-type="mf_inspection" onclick="switchTab('mf_inspection')">🦪 MF 검품</button>
   <button class="log-tab" data-type="ccp_monitor" onclick="switchTab('ccp_monitor')">🛡 CCP 모니터링</button>
   <button class="log-tab" data-type="illuminance" onclick="switchTab('illuminance')">💡 조도측정</button>
+  <button class="log-tab" data-type="water_tank" onclick="switchTab('water_tank')">💧 저수조</button>
 </div>
 
 <!-- 필터 -->
@@ -573,6 +574,14 @@ const TAB_CONFIG = {
     rowFn: renderIllumRow,
     modalFn: renderIllumModal,
     printFn: printIllum,
+  },
+  water_tank: {
+    label: '저수조 위생점검 일지',
+    path: (y, m) => `water_tank_logs/${y}/${m}`,
+    headers: ['점검일자','점검자','점검결과','청소','사진','결재상태','결재일시'],
+    rowFn: renderWaterTankRow,
+    modalFn: renderWaterTankModal,
+    printFn: printWaterTank,
   },
 };
 
@@ -2420,6 +2429,91 @@ async function illumPersist(idx, list, okMsg) {
   }
 }
 
+// ── 저수조 위생점검 일지 (월 1회 점검 · 반기 1회 청소) — water_tank_log.html 에서 입력 ──
+const WT_STD = '청소 후 수질 기준 — 잔류염소(유리잔류염소) 0.1~4.0 mg/L · pH 5.8~8.5 · 탁도 0.5 NTU 이하';
+const wtChecks = r => Object.entries(r.checks || {}).map(([id, c]) => Object.assign({ id }, c));
+const wtOrder = ['g1','g2','g3','g4','b1','b2','b3','u1','u2','i1','i2','o1','o2','o3','s1','t1','c1','e1','e2'];
+const wtSorted = r => wtChecks(r).sort((a, b) => wtOrder.indexOf(a.id) - wtOrder.indexOf(b.id));
+const wtArr = v => Array.isArray(v) ? v.filter(Boolean) : Object.values(v || {});
+const wtFmt = v => (v === null || v === undefined || v === '') ? '—' : v;
+
+function renderWaterTankRow(r) {
+  const cs = wtSorted(r), ng = cs.filter(c => c.value === 'ng').length;
+  const c = r.cleaning;
+  const clean = c ? `<span class="${c.all_ok ? 'ok' : 'fail'}">🧽 ${c.date.slice(5).replace('-', '/')} ${c.all_ok ? '적합' : '부적합'}</span>` : '<span style="color:#aaa;">—</span>';
+  const nPhoto = wtArr(r.photos).length + (c ? wtArr(c.photos).length : 0);
+  return `<td><strong>${r.meta.date}</strong>${lateBadge(r)}</td><td>${r.meta.inspector || '—'}</td>
+    <td>${ng ? `<span class="alert-dot"></span><span class="fail">불량 ${ng}</span>` : '<span class="ok">전체 양호</span>'}</td>
+    <td>${clean}</td><td>${nPhoto ? `<span class="photo-cell-mark">📷 ${nPhoto}장</span>` : '<span class="photo-cell-none">—</span>'}</td>
+    <td>${statusCell(r)}</td><td>${reviewedAtCell(r)}</td>`;
+}
+
+function wtPhotoStrip(list) {
+  return wtArr(list).map(src => `<img src="${src}" alt="사진" style="width:84px;height:84px;object-fit:cover;border:1px solid #ccc;border-radius:4px;margin:2px;cursor:zoom-in;" onclick="openPhoto(this.src)">`).join('');
+}
+function renderWaterTankModal(r) {
+  const cs = wtSorted(r);
+  let prev = '';
+  const rows = cs.map(c => {
+    const pos = c.pos !== prev ? c.pos : ''; prev = c.pos;
+    return `<tr${c.value === 'ng' ? ' style="background:#fff5f5;"' : ''}><td style="font-weight:bold;white-space:nowrap;">${pos}</td><td>${c.text}</td>
+      <td style="text-align:center;white-space:nowrap;">${c.value === 'ok' ? '<span class="ok">○ 양호</span>' : '<span class="fail">× 불량</span>'}</td>
+      <td>${c.action || ''}</td></tr>`;
+  }).join('');
+  const c = r.cleaning;
+  const cleanHtml = c ? `
+    <div style="margin:4px 0 8px;font-weight:bold;">■ 저수조 청소 (반기 1회)</div>
+    <table class="detail-table">
+      <tr><td class="lbl-col">청소일자</td><td>${c.date}</td></tr>
+      <tr><td class="lbl-col">실시 방법</td><td>${c.method}${c.vendor ? ' — ' + c.vendor : ''}</td></tr>
+      ${c.detail ? `<tr><td class="lbl-col">청소 내용</td><td>${c.detail}</td></tr>` : ''}
+      <tr><td class="lbl-col">다음 청소 예정</td><td>${c.next_due ? c.next_due.replace('-', '년 ') + '월' : '—'}</td></tr>
+    </table>
+    <table class="detail-table"><thead><tr><th>탱크</th><th>잔류염소 (mg/L)</th><th>pH</th><th>탁도 (NTU)</th><th>판정</th></tr></thead><tbody>
+      ${wtArr(c.tanks).map(t => `<tr><td>${t.name}</td><td style="text-align:center;">${wtFmt(t.cl)}</td><td style="text-align:center;">${wtFmt(t.ph)}</td><td style="text-align:center;">${wtFmt(t.turb)}</td>
+        <td style="text-align:center;">${t.result === 'ok' ? '<span class="ok">적합</span>' : `<span class="fail">부적합${t.bad ? ' (' + wtArr(t.bad).join(', ') + ')' : ''}</span>`}</td></tr>`).join('')}
+    </tbody></table>
+    <div style="font-size:12px;color:#666;margin:-8px 0 10px;">${WT_STD}</div>
+    ${wtArr(c.photos).length ? `<div style="margin-bottom:12px;">${wtPhotoStrip(c.photos)}</div>` : ''}` : '';
+  return `<table class="detail-table">
+      <tr><td class="lbl-col">점검일자</td><td>${r.meta.date}</td></tr>
+      <tr><td class="lbl-col">점검자</td><td>${r.meta.inspector || '—'}</td></tr>
+      <tr><td class="lbl-col">점검주기</td><td>월 1회 (청소 반기 1회)</td></tr>
+    </table>
+    <table class="detail-table"><thead><tr><th>위치</th><th style="text-align:left;">점검내용</th><th>결과</th><th style="text-align:left;">조치</th></tr></thead><tbody>${rows}</tbody></table>
+    ${r.notes ? `<div class="alert-box"><h4>특이사항</h4>${r.notes}</div>` : ''}
+    ${wtArr(r.photos).length ? `<div style="margin:0 0 12px;">${wtPhotoStrip(r.photos)}</div>` : ''}
+    ${cleanHtml}`;
+}
+
+function printWaterTank(r) {
+  const cs = wtSorted(r);
+  // 위치별 묶음 (rowspan) — 묶음마다 tbody로 나눠 페이지에서 갈라지지 않게
+  const groups = [];
+  cs.forEach(c => { const g = groups[groups.length - 1]; if (g && g.pos === c.pos) g.items.push(c); else groups.push({ pos: c.pos, items: [c] }); });
+  const body = groups.map(g => `<tbody class="p-grp">${g.items.map((c, i) => `<tr>
+      ${i === 0 ? `<td rowspan="${g.items.length}" style="text-align:center;font-weight:bold;">${g.pos}</td>` : ''}
+      <td>${c.text}${c.action ? `<br><span style="font-size:7.5pt;">→ 조치: ${c.action}</span>` : ''}</td>
+      <td style="text-align:center;">${c.value === 'ok' ? '○' : ''}</td><td style="text-align:center;">${c.value === 'ng' ? '○' : ''}</td></tr>`).join('')}</tbody>`).join('');
+  const c = r.cleaning;
+  const clean = c ? `
+    <div class="p-section">■ 저수조 청소 (반기 1회)</div>
+    <table class="p-meta"><tr><td class="lbl">청소일자</td><td>${c.date}</td><td class="lbl">실시 방법</td><td>${c.method}${c.vendor ? ' (' + c.vendor + ')' : ''}</td></tr>
+      ${c.detail ? `<tr><td class="lbl">청소 내용</td><td colspan="3">${c.detail}</td></tr>` : ''}</table>
+    <table class="p-table" style="margin-top:2mm;"><thead><tr><th>탱크</th><th>잔류염소 (mg/L)</th><th>pH</th><th>탁도 (NTU)</th><th>판정</th></tr></thead><tbody>
+      ${wtArr(c.tanks).map(t => `<tr><td style="text-align:center;">${t.name}</td><td style="text-align:center;">${wtFmt(t.cl)}</td><td style="text-align:center;">${wtFmt(t.ph)}</td><td style="text-align:center;">${wtFmt(t.turb)}</td><td style="text-align:center;">${t.result === 'ok' ? '적합' : '부적합'}</td></tr>`).join('')}
+    </tbody></table>
+    <p style="font-size:7.5pt;margin-top:1mm;">※ ${WT_STD}</p>
+    ${wtArr(c.photos).length ? `<div class="p-section" style="page-break-before:always;">■ 저수조 청소 사진 (${c.date})</div>
+      <div>${wtArr(c.photos).map(src => `<img src="${src}" style="width:58mm;height:44mm;object-fit:cover;border:1px solid #000;margin:0 2mm 2mm 0;">`).join('')}</div>` : ''}` : '';
+  printBase(r, '저수조 위생점검 일지', `
+    <table class="p-meta" style="margin-bottom:3mm;"><tr><td class="lbl">점검일자</td><td>${r.meta.date}</td><td class="lbl">점검자</td><td>${r.meta.inspector || '—'}</td><td class="lbl">점검주기</td><td>매월 1회</td></tr></table>
+    <table class="p-table"><thead><tr><th style="width:14%;">위치</th><th>점검내용</th><th style="width:9%;">양호</th><th style="width:9%;">불량</th></tr></thead>${body}</table>
+    <table class="p-meta" style="margin-top:3mm;"><tr><td class="lbl" style="width:14%;">특이사항</td><td style="height:12mm;">${r.notes || ''}</td></tr></table>
+    ${wtArr(r.photos).length ? `<div class="p-section">■ 점검 사진</div><div>${wtArr(r.photos).map(src => `<img src="${src}" style="width:42mm;height:42mm;object-fit:cover;border:1px solid #000;margin:0 2mm 2mm 0;">`).join('')}</div>` : ''}
+    ${clean}`);
+}
+
 // ── 결재 처리 ────────────────────────────────────────────
 async function approveRecord() {
   const btn = document.getElementById('btn-approve');
@@ -2539,6 +2633,19 @@ function sheetRows(type, recs) {
           r.meta.inspector || '', r.meta.confirmer || '', approval(r), xDate(r.meta.reviewed_at), xDate(r.meta.created_at),
           r.meta.late_entry ? `${r.meta.late_entered_on || ''} ${r.meta.late_note || ''}`.trim() : '']);
       });
+    });
+    return [head, ...rows];
+  }
+  if (type === 'water_tank') {
+    const head = ['점검일자','위치','점검내용','결과','조치','특이사항','청소일자','청소방법','탱크별 잔류염소/pH/탁도','청소판정','점검자','결재','결재일시','사후입력'];
+    const rows = [];
+    recs.forEach(r => {
+      const c = r.cleaning;
+      const tanks = c ? wtArr(c.tanks).map(t => `${t.name} ${wtFmt(t.cl)}/${wtFmt(t.ph)}/${wtFmt(t.turb)}`).join(', ') : '';
+      wtSorted(r).forEach((k, i) => rows.push([r.meta.date, k.pos, k.text, k.value === 'ok' ? '양호' : '불량', k.action || '',
+        i === 0 ? (r.notes || '') : '', i === 0 && c ? c.date : '', i === 0 && c ? c.method + (c.vendor ? ' ' + c.vendor : '') : '',
+        i === 0 ? tanks : '', i === 0 && c ? (c.all_ok ? '적합' : '부적합') : '', r.meta.inspector || '', approval(r), xDate(r.meta.reviewed_at),
+        r.meta.late_entry ? `${r.meta.late_entered_on || ''} ${r.meta.late_note || ''}`.trim() : '']));
     });
     return [head, ...rows];
   }
