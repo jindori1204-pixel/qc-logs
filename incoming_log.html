@@ -311,7 +311,7 @@ function showToast(msg, type = '') {
 }
 
 // ── 초기화 ────────────────────────────────────────────
-document.getElementById('date').value = new Date().toISOString().slice(0,10);
+document.getElementById('date').value = (d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date());  // 한국시간 기준 (UTC 오전 9시 전 어제 날짜 문제 수정)
 renderChecklist();
 </script>
 </body>

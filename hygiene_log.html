@@ -88,6 +88,23 @@
     .toast.success { background: #2e7d32; }
     .toast.error { background: #c62828; }
 
+    /* 휴대폰(좁은 화면): 표를 카드형으로 — 좌우 스크롤 없이 점검내용과 예/아니오가 한 화면에 (2026-12-21) */
+    @media (max-width: 600px) {
+      .scroll-hint { display: none; }
+      .table-wrap { overflow: visible; border: none; border-radius: 0; }
+      .chk-table { min-width: 0; display: block; font-size: 13px; }
+      .chk-table thead { display: none; }
+      .chk-table tbody { display: block; }
+      .chk-table tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid #eceff3; }
+      .chk-table td { border-right: none !important; border-bottom: none !important; }
+      .chk-table td.col-period { flex: 0 0 100%; width: auto; text-align: left; background: #1a3a5c; color: #fff; padding: 7px 10px; border-radius: 6px 6px 0 0; margin-top: 10px; font-size: 12.5px; }
+      .chk-table td.col-cat { flex: 0 0 100%; width: auto; text-align: left; background: #eef3f8; color: #1a3a5c; font-weight: bold; padding: 6px 10px; font-size: 12px; }
+      .chk-table td.col-text { flex: 1 1 170px; min-width: 0; padding: 10px 6px 10px 10px; font-size: 13.5px; }
+      .chk-table td.col-record { flex: 0 0 auto; width: auto; max-width: 100%; padding: 8px 10px 8px 4px; margin-left: auto; }
+      .yn-btn { width: 52px; padding: 9px 0; font-size: 13px; }
+      .chk-table tr.action-row td { flex: 0 0 100%; }
+    }
+
     @media print {
       body { background: #fff; font-size: 8pt; }
       .container { max-width: 100%; padding: 0; }
@@ -292,7 +309,8 @@ const ITEMS = {
 let currentPeriod = 'daily';
 
 // ── 오늘 날짜 기본값 ──
-document.getElementById('date').value = new Date().toISOString().slice(0,10);
+// 오늘 날짜(한국시간) — toISOString()은 UTC라 오전 9시 전에는 어제 날짜가 들어가던 문제 수정
+document.getElementById('date').value = (d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`)(new Date());
 
 // ── 주기 전환 ──
 function switchPeriod(p) {
