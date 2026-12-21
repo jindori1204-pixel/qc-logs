@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a3a5c">
+  <title>조도 측정 기록부 — ㈜위드프레쉬</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 14px; background: #f0f2f5; color: #222; }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px 14px 40px; }
+
+    .page-header { text-align: center; padding: 18px 0 14px; }
+    .page-header h1 { font-size: 19px; font-weight: bold; color: #1a3a5c; letter-spacing: 1px; }
+    .page-header p { font-size: 12px; color: #888; margin-top: 3px; }
+
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 5px rgba(0,0,0,.08); }
+    .section-title { font-size: 13px; font-weight: bold; color: #1a3a5c; border-left: 4px solid #1a3a5c; padding-left: 8px; margin-bottom: 14px; }
+    .section-sub { font-size: 11px; color: #888; margin-left: 6px; font-weight: normal; }
+
+    .month-status { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; line-height: 1.5; }
+    .month-status.todo { background: #fff3e0; color: #8a4b00; border: 1.5px solid #ffcc80; }
+    .month-status.done { background: #e8f5e9; color: #1b5e20; border: 1.5px solid #a5d6a7; }
+    .month-status.wait { background: #eef2f6; color: #607080; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; }
+    .field input, .field select, .field textarea { width: 100%; padding: 10px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #1a3a5c; outline: none; }
+    .field.full { grid-column: 1/-1; }
+
+    .std-box { font-size: 12.5px; color: #444; line-height: 1.7; }
+    .std-box b { color: #1a3a5c; }
+    .std-box ul { padding-left: 16px; margin: 2px 0 6px; }
+    .std-box .lux540 { color: #c62828; font-weight: bold; }
+    .std-box .lux220 { color: #2e5f8a; font-weight: bold; }
+    details.ref { margin-top: 8px; font-size: 12px; color: #555; }
+    details.ref summary { cursor: pointer; color: #2e5f8a; font-weight: bold; padding: 4px 0; }
+    details.ref table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    details.ref td, details.ref th { border: 1px solid #e0e0e0; padding: 5px 7px; text-align: left; }
+    details.ref th { background: #f5f8fc; }
+    .method { background: #f5f8fc; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; color: #34495e; margin-top: 10px; }
+
+    /* 측정 지점 */
+    .pt { border: 1.5px solid #e6eaef; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .pt.ok { border-color: #a5d6a7; background: #fbfefb; }
+    .pt.ng { border-color: #ef9a9a; background: #fffafa; }
+    .pt-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+    .pt-no { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: #1a3a5c; color: #fff; font-size: 12px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+    .pt-name { flex: 1; font-size: 14px; font-weight: bold; color: #222; line-height: 1.35; }
+    .pt-name small { display: block; font-size: 11px; color: #888; font-weight: normal; margin-top: 2px; }
+    .pt-std { flex: 0 0 auto; font-size: 11.5px; font-weight: bold; padding: 3px 8px; border-radius: 12px; background: #e3edf7; color: #2e5f8a; }
+    .pt-std.s540 { background: #fdecea; color: #c62828; }
+    .pt-body { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+    .lux-wrap { position: relative; }
+    .lux-input { width: 100%; padding: 11px 44px 11px 10px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 17px; text-align: center; font-family: inherit; -moz-appearance: textfield; }
+    .lux-input::-webkit-inner-spin-button, .lux-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .lux-input:focus { border-color: #1a3a5c; outline: none; }
+    .lux-unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #aaa; pointer-events: none; }
+    .judge { min-width: 78px; text-align: center; padding: 10px 6px; border-radius: 8px; font-size: 14px; font-weight: bold; background: #f3f4f6; color: #aaa; }
+    .judge.ok { background: #e8f5e9; color: #2e7d32; }
+    .judge.ng { background: #ffebee; color: #c62828; }
+
+    .pt-photo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .btn-photo { display: inline-block; padding: 8px 12px; background: #2e5f8a; color: #fff; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .btn-photo:active { background: #1a3a5c; }
+    .thumb { position: relative; width: 64px; height: 64px; border: 1.5px solid #ddd; border-radius: 8px; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; }
+    .photo-none { font-size: 11.5px; color: #bbb; }
+
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .summary div { background: #f5f8fc; border-radius: 8px; padding: 10px 4px; }
+    .summary .n { font-size: 20px; font-weight: bold; color: #1a3a5c; }
+    .summary .ng .n { color: #c62828; }
+    .summary .l { font-size: 11.5px; color: #777; margin-top: 2px; }
+
+    .dev { border: 1.5px solid #ffcdd2; background: #fff8f8; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .dev-title { font-size: 13px; font-weight: bold; color: #c62828; margin-bottom: 8px; }
+    .dev .info-grid { gap: 8px; }
+    .dev textarea { min-height: 54px; resize: vertical; }
+    .dev-empty { font-size: 12.5px; color: #999; text-align: center; padding: 8px 0; }
+
+    .late-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; }
+    .late-row input { width: 18px; height: 18px; }
+    #late-note-wrap { display: none; margin-top: 8px; }
+
+    .btn-save { width: 100%; padding: 16px; background: #1a3a5c; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; font-family: inherit; letter-spacing: 1px; margin-top: 4px; }
+    .btn-save:active { background: #0f2540; }
+    .btn-save:disabled { background: #aab; }
+
+    .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); max-width: 90%; background: #333; color: #fff; padding: 12px 22px; border-radius: 24px; font-size: 13.5px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 999; }
+    .toast.show { opacity: 1; }
+    .toast.success { background: #2e7d32; }
+    .toast.error { background: #c62828; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="page-header">
+    <h1>조도 측정 기록부</h1>
+    <p>㈜위드프레쉬 · 월 1회 (매월 초) 측정</p>
+  </div>
+
+  <div class="month-status wait" id="month-status">이번 달 측정 기록 확인 중…</div>
+
+  <!-- 측정정보 -->
+  <div class="card">
+    <div class="section-title">■ 측정정보</div>
+    <div class="info-grid">
+      <div class="field"><label>측정일자</label><input type="date" id="date" onchange="checkMonth()"></div>
+      <div class="field"><label>측정시간</label><input type="time" id="time"></div>
+      <div class="field"><label>측정자</label>
+        <select id="inspector">
+          <option value="">선택하세요</option>
+          <option value="전혜진 계장">전혜진 계장</option>
+          <option value="김현우 부장">김현우 부장</option>
+        </select>
+      </div>
+      <div class="field"><label>승인자</label>
+        <select id="confirmer">
+          <option value="">선택하세요</option>
+          <option value="김현우 부장">김현우 부장</option>
+        </select>
+      </div>
+      <div class="field full"><label>측정기기 (선택)</label><input type="text" id="device" placeholder="예) 디지털 조도계 ○○○"></div>
+    </div>
+  </div>
+
+  <!-- 조도 관리 기준 (조도기준.hwpx) -->
+  <div class="card">
+    <div class="section-title">■ 조도 관리 기준</div>
+    <div class="std-box">
+      <b>HACCP 조명기준</b> — 작업장(<span class="lux220">220 Lux</span>)과 육안 검사구간(<span class="lux540">540 Lux</span>)은 적정한 조도를 유지하여야 한다.
+      구체적인 육안 확인(검수·선별·계량) 및 검사구역을 설정하고, 기준에 따라 적정 조도가 유지되는지 확인·기록한다.
+      <div style="margin-top:6px;"><b>자사 조도 관리 기준</b></div>
+      <ul>
+        <li>일반구역 (제1·제2 전처리실, 해동실, 외포장 및 부자재실) — A-1(이물검사조명) <span class="lux540">540 Lux 이상</span> · A-2, A-3 <span class="lux220">220 Lux 이상</span></li>
+        <li>청결구역 (가공 및 내포장실) — B-1(이물검사조명) <span class="lux540">540 Lux 이상</span> · B-2 <span class="lux540">540 Lux 이상</span></li>
+        <li>냉동고·급냉고·소스냉장고 — <span class="lux220">220 Lux 이상</span></li>
+      </ul>
+      측정값이 기준 이상이면 <b style="color:#2e7d32;">적합</b>, 미만이면 <b style="color:#c62828;">부적합</b>으로 자동 판정됩니다.
+    </div>
+    <details class="ref">
+      <summary>참고 — 국내 법령 · 해외 기준</summary>
+      <div style="margin-top:6px;"><b>산업안전보건기준에 관한 규칙 제8조(조도)</b> — 상시 작업 장소의 작업면 조도</div>
+      <table>
+        <tr><th>작업</th><th>조도</th></tr>
+        <tr><td>초정밀 작업</td><td>750 Lux 이상</td></tr>
+        <tr><td>정밀 작업</td><td>300 Lux 이상</td></tr>
+        <tr><td>보통 작업</td><td>150 Lux 이상</td></tr>
+        <tr><td>그 밖의 작업</td><td>75 Lux 이상</td></tr>
+      </table>
+      <div style="margin-top:8px;"><b>호주·뉴질랜드 식품청</b></div>
+      <table>
+        <tr><th>구역(장소)</th><th>조도 기준</th></tr>
+        <tr><td>식품, 장비 보관지역</td><td>110–150 Lux</td></tr>
+        <tr><td>유통, 기구 세척, 손 세척, 화장실</td><td>200–300 Lux</td></tr>
+        <tr><td>식품 작업대</td><td>500 Lux</td></tr>
+        <tr><td>검수대 및 모니터링 장비(부분 조명)</td><td>600–1,200 Lux</td></tr>
+      </table>
+    </details>
+    <div class="method"><b>점검방법</b> — 실제 작업이 이루어지는 지점 작업대 위 또는 지면으로부터 110~130cm 지점에서 측정</div>
+  </div>
+
+  <!-- 측정 지점 -->
+  <div class="card">
+    <div class="section-title">■ 제조 시설별 조도 (LUX) 측정 <span class="section-sub">조도계 화면 사진 첨부 · 수치 입력</span></div>
+    <div id="points"></div>
+  </div>
+
+  <!-- 요약 -->
+  <div class="card">
+    <div class="section-title">■ 측정 결과 요약</div>
+    <div class="summary">
+      <div><div class="n" id="sum-done">0</div><div class="l">입력 / 14</div></div>
+      <div><div class="n" id="sum-ok">0</div><div class="l">적합</div></div>
+      <div class="ng"><div class="n" id="sum-ng">0</div><div class="l">부적합</div></div>
+    </div>
+  </div>
+
+  <!-- 이탈사항 -->
+  <div class="card">
+    <div class="section-title">■ 이탈사항 및 조치내역 <span class="section-sub">부적합 지점이 생기면 자동으로 나타납니다</span></div>
+    <div id="deviations"><div class="dev-empty">부적합 지점 없음</div></div>
+  </div>
+
+  <!-- 사후입력 -->
+  <div class="card">
+    <label class="late-row"><input type="checkbox" id="late_entry" onchange="toggleLate()"> 사후 전산입력 (종이 기록부를 옮겨 적는 경우)</label>
+    <div id="late-note-wrap" class="field">
+      <label>근거</label>
+      <input type="text" id="late_note" placeholder="예) 종이 조도측정기록부 원본(측정일 기재) 기준 이기">
+    </div>
+  </div>
+
+  <button class="btn-save" id="btn-save" onclick="saveRecord()">저 장 하 기</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// =============================================
+const FIREBASE_URL = 'https://withfresh-haccp-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB_NODE = 'illuminance_logs';
+// =============================================
+
+// ── 측정 지점 (실물 "조도 측정 기록부" 양식 순서와 동일) ──
+// std: 조도기준(Lux) — 자사 조도 관리 기준(조도기준.hwpx)
+const POINTS = [
+  { id: 'thaw',      name: '해동실 중앙',                          zone: '일반구역',   std: 220 },
+  { id: 'pre1_a1',   name: '제1전처리실 이물검사조명구역(A-1)',    zone: '일반구역 · 이물검사조명', std: 540 },
+  { id: 'pre1_a2',   name: '제1전처리실 작업대(A-2)',              zone: '일반구역',   std: 220 },
+  { id: 'pre2',      name: '제2전처리실 작업대',                   zone: '일반구역',   std: 220 },
+  { id: 'pack_b1',   name: '가공 및 내포장실 이물검사조명구역(B-1)', zone: '청결구역 · 이물검사조명', std: 540 },
+  { id: 'pack_b2',   name: '가공 및 내포장실 작업대(B-2)',         zone: '청결구역',   std: 540 },
+  { id: 'subdiv',    name: '소분업 소분실 작업대',                 zone: '소분실',     std: 540 },
+  { id: 'outer',     name: '외포장실 작업대',                      zone: '일반구역',   std: 220 },
+  { id: 'freezing',  name: '동결실 중앙',                          zone: '급냉고',     std: 220 },
+  { id: 'sauce',     name: '소스냉장고 중앙',                      zone: '소스냉장고', std: 220 },
+  { id: 'cold1',     name: '제1냉동창고 중앙',                     zone: '냉동고',     std: 220 },
+  { id: 'cold2',     name: '제2냉동창고 중앙',                     zone: '냉동고',     std: 220 },
+  { id: 'simple',    name: '단순수산물가공구역 작업대',            zone: '일반구역',   std: 220 },
+  { id: 'receiving', name: '원료검수구역 작업대',                  zone: '검수구역',   std: 540 },
+];
+const MAX_PHOTOS = 2;           // 지점별 사진 최대 장수
+const PHOTOS = {};              // { pointId: [dataURL, ...] }
+const DEV = {};                 // 이탈사항 입력값 보존 { pointId: {deviation, action, action_date, action_by} }
+
+function todayStr(d) {
+  d = d || new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function nowTime() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+const fmt = n => Number(n).toLocaleString('ko-KR');
+
+// ── 사진 압축 (다른 일지와 동일) ──
+function compressImage(file, maxSide, quality) {
+  maxSide = maxSide || 900; quality = quality || 0.62;
+  return new Promise((resolve, reject) => {
+    if (!file.type || file.type.indexOf('image/') !== 0) { reject(new Error('not an image')); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read fail'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('decode fail'));
+      img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+        let q = quality, url = c.toDataURL('image/jpeg', q);
+        while (url.length > 400 * 1024 && q > 0.35) { q -= 0.1; url = c.toDataURL('image/jpeg', q); }
+        resolve(url);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ── 지점 화면 ──
+function renderPoints() {
+  document.getElementById('points').innerHTML = POINTS.map((p, i) => `
+    <div class="pt" id="pt-${p.id}">
+      <div class="pt-head">
+        <div class="pt-no">${i + 1}</div>
+        <div class="pt-name">${p.name}<small>${p.zone}</small></div>
+        <div class="pt-std ${p.std >= 540 ? 's540' : ''}">기준 ${p.std} Lux 이상</div>
+      </div>
+      <div class="pt-body">
+        <div class="lux-wrap">
+          <input class="lux-input" type="number" min="0" step="1" inputmode="numeric" id="lux-${p.id}" placeholder="측정값" oninput="updateJudge('${p.id}')">
+          <span class="lux-unit">Lux</span>
+        </div>
+        <div class="judge" id="judge-${p.id}">미입력</div>
+      </div>
+      <div class="pt-photo">
+        <label class="btn-photo">📷 사진
+          <input type="file" accept="image/*" capture="environment" multiple hidden onchange="addPhotos(this,'${p.id}')">
+        </label>
+        <span id="thumbs-${p.id}"><span class="photo-none">조도계 화면 사진 (최대 ${MAX_PHOTOS}장)</span></span>
+      </div>
+    </div>`).join('');
+}
+
+function luxOf(id) {
+  const v = document.getElementById('lux-' + id).value;
+  if (v === '') return null;
+  const n = parseFloat(v);
+  return isNaN(n) ? null : n;
+}
+function judgeOf(p) {
+  const v = luxOf(p.id);
+  if (v === null) return null;
+  return v >= p.std ? 'ok' : 'ng';
+}
+
+function updateJudge(id) {
+  const p = POINTS.find(x => x.id === id);
+  const j = judgeOf(p);
+  const el = document.getElementById('judge-' + id);
+  el.className = 'judge ' + (j || '');
+  el.textContent = j === 'ok' ? '적 합' : j === 'ng' ? '부적합' : '미입력';
+  document.getElementById('pt-' + id).className = 'pt ' + (j || '');
+  updateSummary();
+  renderDeviations();
+}
+
+function updateSummary() {
+  let done = 0, ok = 0, ng = 0;
+  POINTS.forEach(p => { const j = judgeOf(p); if (j) done++; if (j === 'ok') ok++; if (j === 'ng') ng++; });
+  document.getElementById('sum-done').textContent = done;
+  document.getElementById('sum-ok').textContent = ok;
+  document.getElementById('sum-ng').textContent = ng;
+}
+
+// ── 이탈사항 (부적합 지점마다) ──
+function saveDevInputs() {
+  POINTS.forEach(p => {
+    const box = document.getElementById('dev-' + p.id);
+    if (!box) return;
+    DEV[p.id] = {
+      deviation:   box.querySelector('[data-k=deviation]').value,
+      action:      box.querySelector('[data-k=action]').value,
+      action_date: box.querySelector('[data-k=action_date]').value,
+      action_by:   box.querySelector('[data-k=action_by]').value,
+    };
+  });
+}
+function renderDeviations() {
+  saveDevInputs();
+  const ngs = POINTS.filter(p => judgeOf(p) === 'ng');
+  const wrap = document.getElementById('deviations');
+  if (!ngs.length) { wrap.innerHTML = '<div class="dev-empty">부적합 지점 없음</div>'; return; }
+  wrap.innerHTML = ngs.map(p => {
+    const d = DEV[p.id] || {};
+    const lux = luxOf(p.id);
+    const defDev = d.deviation || `${p.name} 조도 ${fmt(lux)} Lux — 기준(${p.std} Lux) 미달`;
+    return `<div class="dev" id="dev-${p.id}">
+      <div class="dev-title">⚠ ${p.name}</div>
+      <div class="info-grid">
+        <div class="field full"><label>이탈사항</label><textarea data-k="deviation">${esc(defDev)}</textarea></div>
+        <div class="field full"><label>조치내역</label><textarea data-k="action" placeholder="예) 조명등 교체 후 재측정 ○○○ Lux 확인">${esc(d.action || '')}</textarea></div>
+        <div class="field"><label>조치일자</label><input type="date" data-k="action_date" value="${d.action_date || ''}"></div>
+        <div class="field"><label>조치자</label><input type="text" data-k="action_by" value="${esc(d.action_by || '')}" placeholder="이름"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
+
+// ── 사진 ──
+async function addPhotos(input, id) {
+  const files = Array.from(input.files || []);
+  input.value = '';
+  if (!files.length) return;
+  PHOTOS[id] = PHOTOS[id] || [];
+  let skipped = 0;
+  for (const f of files) {
+    if (PHOTOS[id].length >= MAX_PHOTOS) { skipped++; continue; }
+    try { PHOTOS[id].push(await compressImage(f)); }
+    catch (e) { console.warn(e); showToast('이미지를 불러오지 못했습니다.', 'error'); }
+  }
+  if (skipped) showToast(`지점별 사진은 최대 ${MAX_PHOTOS}장입니다.`, 'error');
+  renderThumbs(id);
+}
+function removePhoto(id, idx) { PHOTOS[id].splice(idx, 1); renderThumbs(id); }
+function renderThumbs(id) {
+  const list = PHOTOS[id] || [];
+  document.getElementById('thumbs-' + id).innerHTML = list.length
+    ? list.map((src, i) => `<span class="thumb"><img src="${src}" alt="사진 ${i + 1}"><button type="button" onclick="removePhoto('${id}',${i})" aria-label="삭제">✕</button></span>`).join(' ')
+    : `<span class="photo-none">조도계 화면 사진 (최대 ${MAX_PHOTOS}장)</span>`;
+  document.getElementById('thumbs-' + id).style.display = 'inline-flex';
+  document.getElementById('thumbs-' + id).style.gap = '6px';
+}
+
+// ── 해당 월 기록 여부 (월 1회 점검) ──
+let monthHasRecord = false;
+async function checkMonth() {
+  const date = document.getElementById('date').value;
+  const box = document.getElementById('month-status');
+  if (!date) return;
+  const [y, m] = date.split('-');
+  box.className = 'month-status wait'; box.textContent = `${y}년 ${Number(m)}월 측정 기록 확인 중…`;
+  try {
+    const res = await fetch(`${FIREBASE_URL}/${DB_NODE}/${y}/${m}.json?shallow=true`);
+    const data = await res.json();
+    monthHasRecord = !!(data && Object.keys(data).length);
+    if (monthHasRecord) {
+      box.className = 'month-status done';
+      box.textContent = `✔ ${y}년 ${Number(m)}월 조도 측정 기록이 이미 있습니다 (${Object.keys(data).length}건). 재측정한 경우에만 추가로 저장하세요.`;
+    } else {
+      box.className = 'month-status todo';
+      box.textContent = `⚠ ${y}년 ${Number(m)}월 조도 측정 기록이 아직 없습니다. (월 1회 · 매월 초 측정)`;
+    }
+  } catch (e) {
+    box.className = 'month-status wait';
+    box.textContent = '기록 확인 실패 — 인터넷 연결을 확인하세요. (저장은 가능합니다)';
+  }
+}
+
+function toggleLate() {
+  document.getElementById('late-note-wrap').style.display = document.getElementById('late_entry').checked ? 'block' : 'none';
+}
+
+// ── 저장 ──
+async function saveRecord() {
+  const date = document.getElementById('date').value;
+  const time = document.getElementById('time').value;
+  const inspector = document.getElementById('inspector').value;
+  const confirmer = document.getElementById('confirmer').value;
+  const late = document.getElementById('late_entry').checked;
+  const lateNote = document.getElementById('late_note').value.trim();
+
+  if (!date) { showToast('측정일자를 입력하세요.', 'error'); return; }
+  if (date > todayStr()) { showToast('측정일자가 오늘 이후입니다.', 'error'); return; }
+  if (!inspector) { showToast('측정자를 선택하세요.', 'error'); return; }
+  if (!confirmer) { showToast('승인자를 선택하세요.', 'error'); return; }
+  const missing = POINTS.filter(p => luxOf(p.id) === null);
+  if (missing.length) {
+    showToast(`측정값 미입력: ${missing[0].name}${missing.length > 1 ? ` 외 ${missing.length - 1}곳` : ''}`, 'error');
+    document.getElementById('lux-' + missing[0].id).focus();
+    return;
+  }
+  if (late && !lateNote) { showToast('사후입력 근거를 입력하세요.', 'error'); return; }
+  if (monthHasRecord && !confirm('이 달에 이미 조도 측정 기록이 있습니다. 재측정 기록으로 추가 저장할까요?')) return;
+
+  saveDevInputs();
+  const points = POINTS.map(p => ({
+    id: p.id, name: p.name, zone: p.zone, std: p.std,
+    lux: luxOf(p.id), result: judgeOf(p),
+    photos: PHOTOS[p.id] && PHOTOS[p.id].length ? PHOTOS[p.id] : null,
+  }));
+  const deviations = points.filter(p => p.result === 'ng').map(p => {
+    const d = DEV[p.id] || {};
+    return { id: p.id, name: p.name, lux: p.lux, std: p.std,
+      deviation: (d.deviation || '').trim(), action: (d.action || '').trim(),
+      action_date: d.action_date || '', action_by: (d.action_by || '').trim() };
+  });
+  const ngCount = deviations.length;
+
+  const meta = {
+    date, time, inspector, confirmer, period: 'monthly',
+    created_at: Date.now(), reviewed: false, reviewed_at: null
+  };
+  if (late) Object.assign(meta, { late_entry: true, late_entered_on: todayStr(), late_note: lateNote });
+
+  const payload = {
+    meta,
+    device: document.getElementById('device').value.trim(),
+    method: '실제 작업이 이루어지는 지점 작업대 위 또는 지면으로부터 110~130cm 지점에서 측정',
+    points,
+    deviations: deviations.length ? deviations : null,
+    ng_count: ngCount,
+    has_alert: ngCount > 0
+  };
+
+  const [y, m] = date.split('-');
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true; btn.textContent = '저장 중...';
+  try {
+    const res = await fetch(`${FIREBASE_URL}/${DB_NODE}/${y}/${m}.json`,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const photoCnt = points.reduce((s, p) => s + (p.photos ? p.photos.length : 0), 0);
+    showToast(`저장 완료! ✓  적합 ${14 - ngCount} · 부적합 ${ngCount}${photoCnt ? ` · 사진 ${photoCnt}장` : ''}`, 'success');
+    setTimeout(() => location.reload(), 2400);
+  } catch (e) {
+    console.error(e);
+    showToast('저장 실패 — 네트워크를 확인하세요.', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '저 장 하 기';
+  }
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast show ${type || ''}`;
+  setTimeout(() => { t.className = 'toast'; }, 3500);
+}
+
+// ── 실행 ──
+(function init() {
+  const q = new URLSearchParams(location.search).get('date');   // ?date=2026-12-01 로 열면 그 날짜
+  document.getElementById('date').value = /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : todayStr();
+  document.getElementById('time').value = nowTime();
+  renderPoints();
+  checkMonth();
+})();
+</script>
+</body>
+</html>
