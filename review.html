@@ -2188,8 +2188,8 @@ async function persistPhotos(list, okMsg) {
 }
 
 // ── 조도 측정 기록부 (월 1회 · 매월 초) — illuminance_log.html 에서 입력 ──
-// 자사 조도 관리 기준(조도기준.hwpx): 일반구역 A-1 540 / A-2·A-3 220, 청결구역 B-1·B-2 540, 냉동고·급냉고·소스냉장고 220 Lux 이상
-const ILLUM_STD_NOTE = '자사 조도 관리 기준 — 일반구역(제1·제2 전처리실, 해동실, 외포장 및 부자재실) A-1(이물검사조명) 540 Lux 이상 · A-2, A-3 220 Lux 이상 / 청결구역(가공 및 내포장실) B-1(이물검사조명)·B-2 540 Lux 이상 / 냉동고·급냉고·소스냉장고 220 Lux 이상';
+// 자사 조도 관리 기준(조도기준.hwpx): 일반구역 A-1 540 / A-2 220, 청결구역 B-1·B-2 540, 냉동고·급냉고·소스냉장고 220 Lux 이상
+const ILLUM_STD_NOTE = '자사 조도 관리 기준 — 일반구역(제1·제2 전처리실, 해동실, 외포장 및 부자재실) A-1(이물검사조명) 540 Lux 이상 · A-2 220 Lux 이상 / 청결구역(가공 및 내포장실) B-1(이물검사조명)·B-2 540 Lux 이상 / 냉동고·급냉고·소스냉장고 220 Lux 이상';
 const ILLUM_METHOD = '실제 작업이 이루어지는 지점 작업대 위 또는 지면으로부터 110~130cm 지점에서 측정';
 const ILLUM_MAX_PHOTOS = 2;
 const illumPoints = r => Array.isArray(r.points) ? r.points.filter(Boolean) : Object.values(r.points || {});
