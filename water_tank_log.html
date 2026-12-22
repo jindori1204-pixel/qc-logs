@@ -166,7 +166,7 @@
   <div class="card">
     <div class="section-title">■ 점검 결과</div>
     <div class="summary">
-      <div><div class="n" id="sum-done">0</div><div class="l">점검 / 18</div></div>
+      <div><div class="n" id="sum-done">0</div><div class="l">점검 / 19</div></div>
       <div><div class="n" id="sum-ok">0</div><div class="l">양호</div></div>
       <div class="ng"><div class="n" id="sum-ng">0</div><div class="l">불량</div></div>
     </div>
@@ -427,7 +427,7 @@ async function saveRecord() {
           await fetch(`${FIREBASE_URL}/water_tank_meta.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ last_clean: cleaning.date }) });
       } catch (e) { console.warn(e); }
     }
-    showToast(`저장 완료! ✓  양호 ${18 - ngCount} · 불량 ${ngCount}${cleaning ? ' · 청소 기록 포함' : ''}`, 'success');
+    showToast(`저장 완료! ✓  양호 ${ITEMS.length - ngCount} · 불량 ${ngCount}${cleaning ? ' · 청소 기록 포함' : ''}`, 'success');
     setTimeout(() => location.reload(), 2400);
   } catch (e) { console.error(e); showToast('저장 실패 — 네트워크를 확인하세요.', 'error'); }
   finally { btn.disabled = false; btn.textContent = '저 장 하 기'; }
