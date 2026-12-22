@@ -9,17 +9,17 @@ HACCP 일지를 휴대폰·태블릿 브라우저로 작성하고, PC에서 조�
 |---|---|---|
 | 메뉴 (첫 화면) | https://jindori1204-pixel.github.io/qc-logs/ | 모든 일지로 이동 |
 | 조회·결재 | https://jindori1204-pixel.github.io/qc-logs/review.html | 전체 일지 조회·결재·인쇄 (17개 탭) |
-| 온도 점검 일지 | https://jindori1204-pixel.github.io/qc-logs/temperature_log.html | 냉장·냉동고 온도 (1일 3회) |
+| 온도 점검 일지 | https://jindori1204-pixel.github.io/qc-logs/temperature_log.html | 일일 · 냉장·냉동고 온도 (1일 3회) |
 | 일반위생관리 점검표 | https://jindori1204-pixel.github.io/qc-logs/hygiene_log.html | 일일·주간·월간·분기·연간 위생점검 |
-| 방충·방서 점검표 | https://jindori1204-pixel.github.io/qc-logs/pest_log.html | 포충등·트랩 점검 |
+| 방충·방서 점검표 | https://jindori1204-pixel.github.io/qc-logs/pest_log.html | 주 1회(매주 금요일) · 포충등·트랩 점검 |
 | 폐기물 반출대장 | https://jindori1204-pixel.github.io/qc-logs/waste_log.html | 폐기물 반출·처리업체 |
-| 공정관리 점검일지 | https://jindori1204-pixel.github.io/qc-logs/process_log.html | 제품군별 공정 점검 (CCP 포함) |
+| 공정관리 점검일지 | https://jindori1204-pixel.github.io/qc-logs/process_log.html | 일일 · 제품군별 공정 점검 (CCP 포함) |
 | 원재료 육안검사 | https://jindori1204-pixel.github.io/qc-logs/material_log.html | 원료 입고 검사·품온 사진 |
 | 부자재 육안검사 | https://jindori1204-pixel.github.io/qc-logs/submaterial_log.html | 포장재 등 입고 검사 |
 | 개인위생 점검표 | https://jindori1204-pixel.github.io/qc-logs/personal_hygiene_log.html | 작업자 개인위생 |
 | 운송차량 점검표 | https://jindori1204-pixel.github.io/qc-logs/vehicle_log.html | 입고·출고 차량 |
 | CCP 모니터링일지 | https://jindori1204-pixel.github.io/qc-logs/ccp_monitor_log.html | CCP-1B 세척 · CCP-1BC 소독·헹굼 · CCP-2P 금속검출 (현장 태블릿) |
-| CCP 검증점검표 | https://jindori1204-pixel.github.io/qc-logs/ccp_log.html | 금속검출·소독·세척 CCP 검증 |
+| CCP 검증점검표 | https://jindori1204-pixel.github.io/qc-logs/ccp_log.html | 월 1회 · 금속검출·소독·세척 CCP 검증 |
 | 원료입고 | https://jindori1204-pixel.github.io/qc-logs/incoming_log.html | 원료 입고 기록 |
 | 저수조 위생점검 일지 | https://jindori1204-pixel.github.io/qc-logs/water_tank_log.html | 19개 항목 양호/불량 · 월 1회 · 청소(반기 1회) 기록 (잔류염소·사진은 별지 첨부), 다음 청소 예정 표시 |
 | 칼·가위·유리·플라스틱 점검표 | https://jindori1204-pixel.github.io/qc-logs/tool_glass_log.html | [품질-35] 도구·보관·운송 11개 + 장소별 28개 항목 ○/△/× · 월 1회 |
