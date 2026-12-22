@@ -2472,13 +2472,13 @@ async function illumPersist(idx, list, okMsg) {
 }
 
 // ── 저수조 위생점검 일지 (월 1회 점검 · 반기 1회 청소) — water_tank_log.html 에서 입력 ──
-const WT_STD = '청소 후 수질 기준 — 잔류염소(유리잔류염소) 0.1~4.0 mg/L · pH 5.8~8.5 · 탁도 0.5 NTU 이하';
+const WT_STD = '청소 후 수질 기준 — 잔류염소(유리잔류염소) 0.1~4.0 ppm · pH 5.8~8.5 · 탁도 0.5 NTU 이하';
 const wtChecks = r => Object.entries(r.checks || {}).map(([id, c]) => Object.assign({ id }, c));
 const wtOrder = ['g1','g2','g3','g4','b1','b2','b3','u1','u2','i1','i2','o1','o2','o3','s1','t1','c1','e1','e2'];
 const wtSorted = r => wtChecks(r).sort((a, b) => wtOrder.indexOf(a.id) - wtOrder.indexOf(b.id));
 const wtArr = v => Array.isArray(v) ? v.filter(Boolean) : Object.values(v || {});
 const wtHasTanks = c => !!c && wtArr(c.tanks).length > 0;   // 예전 기록만 탱크별 수질값 있음, 이후는 별지 첨부
-const WT_ATTACH = '잔류염소 확인 기록·청소 사진: 별지 첨부 (잔류염소 기준 0.1~4.0 mg/L)';
+const WT_ATTACH = '잔류염소 확인 기록·청소 사진: 별지 첨부 (잔류염소 기준 0.1~4.0 ppm)';
 const wtFmt = v => (v === null || v === undefined || v === '') ? '—' : v;
 
 function renderWaterTankRow(r) {
@@ -2513,7 +2513,7 @@ function renderWaterTankModal(r) {
       ${c.detail ? `<tr><td class="lbl-col">청소 내용</td><td>${c.detail}</td></tr>` : ''}
       <tr><td class="lbl-col">다음 청소 예정</td><td>${c.next_due ? c.next_due.replace('-', '년 ') + '월' : '—'}</td></tr>
     </table>
-    ${wtHasTanks(c) ? `<table class="detail-table"><thead><tr><th>탱크</th><th>잔류염소 (mg/L)</th><th>pH</th><th>탁도 (NTU)</th><th>판정</th></tr></thead><tbody>
+    ${wtHasTanks(c) ? `<table class="detail-table"><thead><tr><th>탱크</th><th>잔류염소 (ppm)</th><th>pH</th><th>탁도 (NTU)</th><th>판정</th></tr></thead><tbody>
       ${wtArr(c.tanks).map(t => `<tr><td>${t.name}</td><td style="text-align:center;">${wtFmt(t.cl)}</td><td style="text-align:center;">${wtFmt(t.ph)}</td><td style="text-align:center;">${wtFmt(t.turb)}</td>
         <td style="text-align:center;">${t.result === 'ok' ? '<span class="ok">적합</span>' : `<span class="fail">부적합${t.bad ? ' (' + wtArr(t.bad).join(', ') + ')' : ''}</span>`}</td></tr>`).join('')}
     </tbody></table>
@@ -2544,7 +2544,7 @@ function printWaterTank(r) {
     <div class="p-section">■ 저수조 청소 (반기 1회)</div>
     <table class="p-meta"><tr><td class="lbl">청소일자</td><td>${c.date}</td><td class="lbl">실시 방법</td><td>${c.method}${c.vendor ? ' (' + c.vendor + ')' : ''}</td></tr>
       ${c.detail ? `<tr><td class="lbl">청소 내용</td><td colspan="3">${c.detail}</td></tr>` : ''}</table>
-    ${wtHasTanks(c) ? `<table class="p-table" style="margin-top:2mm;"><thead><tr><th>탱크</th><th>잔류염소 (mg/L)</th><th>pH</th><th>탁도 (NTU)</th><th>판정</th></tr></thead><tbody>
+    ${wtHasTanks(c) ? `<table class="p-table" style="margin-top:2mm;"><thead><tr><th>탱크</th><th>잔류염소 (ppm)</th><th>pH</th><th>탁도 (NTU)</th><th>판정</th></tr></thead><tbody>
       ${wtArr(c.tanks).map(t => `<tr><td style="text-align:center;">${t.name}</td><td style="text-align:center;">${wtFmt(t.cl)}</td><td style="text-align:center;">${wtFmt(t.ph)}</td><td style="text-align:center;">${wtFmt(t.turb)}</td><td style="text-align:center;">${t.result === 'ok' ? '적합' : '부적합'}</td></tr>`).join('')}
     </tbody></table>
     <p style="font-size:7.5pt;margin-top:1mm;">※ ${WT_STD}</p>` : `<p style="font-size:8pt;margin-top:1.5mm;">※ ${WT_ATTACH}</p>`}` : '';
