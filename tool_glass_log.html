@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a3a5c">
+  <title>칼·가위·유리·플라스틱 관리점검표 — ㈜위드프레쉬</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 14px; background: #f0f2f5; color: #222; }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px 14px 40px; }
+    .page-header { text-align: center; padding: 18px 0 14px; }
+    .page-header h1 { font-size: 19px; font-weight: bold; color: #1a3a5c; letter-spacing: 1px; }
+    .page-header p { font-size: 12px; color: #888; margin-top: 3px; }
+
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 5px rgba(0,0,0,.08); }
+    .section-title { font-size: 13px; font-weight: bold; color: #1a3a5c; border-left: 4px solid #1a3a5c; padding-left: 8px; margin-bottom: 14px; }
+    .section-sub { font-size: 11px; color: #888; margin-left: 6px; font-weight: normal; }
+
+    .status { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 8px; line-height: 1.5; }
+    .status.todo { background: #fff3e0; color: #8a4b00; border: 1.5px solid #ffcc80; }
+    .status.done { background: #e8f5e9; color: #1b5e20; border: 1.5px solid #a5d6a7; }
+    .status.wait { background: #eef2f6; color: #607080; }
+    .status.clean { background: #e3f2fd; color: #0d47a1; border: 1.5px solid #90caf9; }
+    .status.due { background: #ffebee; color: #b71c1c; border: 1.5px solid #ef9a9a; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; }
+    .field input, .field select, .field textarea { width: 100%; padding: 10px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #1a3a5c; outline: none; }
+    .field.full { grid-column: 1/-1; }
+    .field textarea { min-height: 60px; resize: vertical; }
+
+    .all-ok { display: flex; justify-content: flex-end; margin: -6px 0 10px; }
+    .all-ok button { padding: 7px 12px; border: 1.5px solid #2e7d32; color: #2e7d32; background: #fff; border-radius: 8px; font-size: 12.5px; font-weight: bold; cursor: pointer; font-family: inherit; }
+
+    .grp { margin-bottom: 12px; }
+    .grp-title { background: #1a3a5c; color: #fff; font-size: 12.5px; font-weight: bold; padding: 6px 10px; border-radius: 6px 6px 0 0; }
+    .item { border: 1.5px solid #e6eaef; border-top: none; padding: 10px; display: flex; align-items: center; gap: 8px; }
+    .item:last-child { border-radius: 0 0 6px 6px; }
+    .item.ng { background: #fff6f6; }
+    .item-text { flex: 1; font-size: 13.5px; line-height: 1.4; }
+    .yn { display: flex; gap: 4px; flex: 0 0 auto; }
+    .yn button { width: 54px; padding: 9px 0; border: 1.5px solid #ddd; background: #fff; border-radius: 8px; font-size: 13px; font-weight: bold; color: #888; cursor: pointer; font-family: inherit; }
+    .yn button.on-ok { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+    .yn button.on-ng { background: #c62828; border-color: #c62828; color: #fff; }
+    .item-action { display: none; padding: 8px 10px 10px; border: 1.5px solid #ffcdd2; border-top: none; background: #fff8f8; }
+    .item-action.show { display: block; }
+    .item-action textarea { width: 100%; padding: 8px; border: 1.5px solid #ddd; border-radius: 6px; font-size: 13px; font-family: inherit; min-height: 48px; }
+
+    .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: bold; color: #0d47a1; }
+    .toggle-row input { width: 20px; height: 20px; }
+    #clean-wrap { display: none; margin-top: 14px; }
+    .photo-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .btn-photo { display: inline-block; padding: 8px 12px; background: #2e5f8a; color: #fff; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .thumbs { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .thumb { position: relative; width: 64px; height: 64px; border: 1.5px solid #ddd; border-radius: 8px; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; cursor: pointer; }
+    .photo-none { font-size: 11.5px; color: #bbb; }
+
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .summary div { background: #f5f8fc; border-radius: 8px; padding: 10px 4px; }
+    .summary .n { font-size: 20px; font-weight: bold; color: #1a3a5c; }
+    .summary .ng .n { color: #c62828; }
+    .summary .l { font-size: 11.5px; color: #777; margin-top: 2px; }
+
+    .late-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; }
+    .late-row input { width: 18px; height: 18px; }
+    #late-note-wrap { display: none; margin-top: 8px; }
+    .btn-save { width: 100%; padding: 16px; background: #1a3a5c; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; font-family: inherit; letter-spacing: 1px; margin-top: 4px; }
+    .btn-save:disabled { background: #aab; }
+    .note { font-size: 11.5px; color: #888; line-height: 1.6; margin-top: 6px; }
+    .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); max-width: 90%; background: #333; color: #fff; padding: 12px 22px; border-radius: 24px; font-size: 13.5px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 999; }
+    .toast.show { opacity: 1; } .toast.success { background: #2e7d32; } .toast.error { background: #c62828; }
+    @media (max-width: 420px) { .yn button { width: 48px; } .item-text { font-size: 13px; } }
+  
+    .yn button { width: 46px; padding: 8px 0; font-size: 16px; }
+    .yn button.on-fix { background: #ef6c00; border-color: #ef6c00; color: #fff; }
+    .item.fix { background: #fff8ef; }
+    .grp-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .grp-title button { border: 1px solid rgba(255,255,255,.7); background: transparent; color: #fff; border-radius: 6px; padding: 4px 9px; font-size: 11.5px; font-family: inherit; cursor: pointer; }
+    .grp-title .zone { font-weight: normal; font-size: 11px; opacity: .8; margin-left: 5px; }
+    .item-sub { font-size: 11.5px; color: #888; margin-top: 2px; }
+    .qty { font-size: 12px; color: #1a3a5c; background: #eaf1f8; border-radius: 10px; padding: 1px 7px; margin-left: 5px; white-space: nowrap; }
+    .item-action textarea + textarea { margin-top: 6px; }
+    .legend { background: #f5f8fc; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; line-height: 1.7; margin-bottom: 12px; color: #34495e; }
+    .summary { grid-template-columns: repeat(4, 1fr); }
+    .summary .fix .n { color: #ef6c00; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="page-header">
+    <h1>칼·가위·유리·플라스틱 관리점검표</h1>
+    <p>㈜위드프레쉬 · [품질-35] · 점검 월 1회</p>
+  </div>
+  <div class="status wait" id="month-status">이번 달 점검 기록 확인 중…</div>
+
+  <div class="card">
+    <div class="section-title">■ 점검정보</div>
+    <div class="info-grid">
+      <div class="field"><label>점검일자</label><input type="date" id="date" onchange="checkStatus()"></div>
+      <div class="field"><label>점검자</label>
+        <select id="inspector"><option value="">선택하세요</option><option value="전혜진 계장">전혜진 계장</option><option value="김현우 부장">김현우 부장</option></select></div>
+      <div class="field full"><label>승인자</label>
+        <select id="confirmer"><option value="">선택하세요</option><option value="김현우 부장">김현우 부장</option></select></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">■ 1. 도구 · 보관 · 운송</div>
+    <div class="legend"><b>점검내용</b> 청결 상태 · 파손 여부 · 안전 점검 여부(차량)<br><b>결과</b> ○ 양호 &nbsp; △ 요정비 &nbsp; × 불량 — △·×는 불량내용과 조치내용 입력</div>
+    <div id="part-A"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">■ 2. 장소별 점검</div>
+    <div class="legend"><b>점검내용</b> 청결 상태 · 파손 여부 · 안전 점검 여부<br>수량이 맞지 않으면(칼·가위·볼펜 등) ×로 표시하고 내용을 적으세요.</div>
+    <div id="part-B"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">■ 점검 사진 <span class="section-sub">선택 — 파손·조치 사진 등</span></div>
+    <div class="photo-row">
+      <label class="btn-photo">📷 사진<input type="file" accept="image/*" multiple hidden onchange="addPhotos(this,'check')"></label>
+      <span class="thumbs" id="thumbs-check"><span class="photo-none">최대 4장</span></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">■ 점검 결과</div>
+    <div class="summary">
+      <div><div class="n" id="sum-done">0</div><div class="l" id="sum-total">점검</div></div>
+      <div><div class="n" id="sum-ok">0</div><div class="l">○ 양호</div></div>
+      <div class="fix"><div class="n" id="sum-fix">0</div><div class="l">△ 요정비</div></div>
+      <div class="ng"><div class="n" id="sum-ng">0</div><div class="l">× 불량</div></div>
+    </div>
+    <div class="field" style="margin-top:12px;"><label>특이사항</label><textarea id="notes" placeholder="특이사항이 없으면 비워두세요"></textarea></div>
+    <div class="field" style="margin-top:10px;"><label>개선조치 및 결과</label><textarea id="improve" placeholder="해당 없으면 비워두세요"></textarea></div>
+    <div class="field" style="margin-top:10px;"><label>조치자</label><input type="text" id="action_by" placeholder="조치한 사람 (해당 시)"></div>
+  </div>
+
+  <div class="card">
+    <label class="late-row"><input type="checkbox" id="late_entry" onchange="document.getElementById('late-note-wrap').style.display=this.checked?'block':'none'"> 사후 전산입력 (종이 점검표를 옮겨 적는 경우)</label>
+    <div id="late-note-wrap" class="field"><label>근거</label><input type="text" id="late_note" placeholder="예) 종이 점검표 원본 기준 이기"></div>
+  </div>
+
+  <button class="btn-save" id="btn-save" onclick="saveRecord()">저 장 하 기</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const FIREBASE_URL = 'https://withfresh-haccp-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB_NODE = 'tool_glass_logs';
+
+// 실물 [품질-35] 양식과 같은 항목·순서. 수량·품목이 바뀌면 여기만 고치면 됨
+// A: [id, 점검항목, 용도 및 규격]
+const PART_A = [
+  { pos: '도구', items: [['a1','칼','전처리용'], ['a2','가위','전처리용'], ['a3','볼펜','일지 작성용']] },
+  { pos: '보관', items: [
+    ['a4','대형플라스틱 상자','원재료 세척용 · 109x79x64cm · 400L'],
+    ['a5','플라스틱 상자','원재료 및 제품 보관용 · 71x46.5x33.5cm, 51x36x19cm'],
+    ['a6','파렛트','원부재료 및 제품 적재용 · 110x110x15cm']] },
+  { pos: '운송', items: [
+    ['a7','대차(손수레) 소','원부재료 및 제품 운반용 · 90x60cm'],
+    ['a8','대차(손수레) 중 (2대)','원부재료 및 제품 운반용 · 133x65cm'],
+    ['a9','1톤 트럭','원부재료 및 제품 운반용 · 포터Ⅱ(냉동탑차)'],
+    ['a10','지게차 (TCM)','원부재료 및 제품 운반용 · FB15-7'],
+    ['a11','지게차 (HITACHI)','원부재료 및 제품 운반용 · VSDX400M-48']] },
+];
+// B: [id, 점검항목, 수량] — 수량 null = 해당 시설 없음(양식의 "-")
+const PART_B = [
+  { zone: '생산구역', pos: '해동실', items: [['b1','조명',7],['b2','창문',3],['b3','커터칼',1]] },
+  { zone: '생산구역', pos: '제1전처리실', items: [['b4','조명',8],['b5','이물검사조명',1],['b6','창문',3],['b7','칼',15]] },
+  { zone: '생산구역', pos: '제2전처리실', items: [['b8','조명',6],['b9','창문',2]] },
+  { zone: '생산구역', pos: '가공 및 내포장실', items: [['b10','조명',22],['b11','창문',4],['b12','이물검사조명',1],['b13','가위',10],['b14','볼펜',3]] },
+  { zone: '생산구역', pos: '동결실', items: [['b15','조명',2],['b16','창문',null]] },
+  { zone: '생산구역', pos: '소분실', items: [['b17','조명',6],['b18','창문',1]] },
+  { zone: '생산구역', pos: '외포장실', items: [['b19','조명',11],['b20','창문',6],['b21','커터칼',1]] },
+  { zone: '비생산구역', pos: '탈의실(여)·휴게실', items: [['b22','조명',5],['b23','창문',1],['b24','거울',1]] },
+  { zone: '비생산구역', pos: '탈의실(남)', items: [['b25','조명',1],['b26','창문',1]] },
+  { zone: '비생산구역', pos: '위생전실', items: [['b27','조명',1],['b28','창문',null]] },
+  { zone: '비생산구역', pos: '위생실', items: [['b29','조명',1],['b30','거울',1]] },
+];
+const ALL = [
+  ...PART_A.flatMap(g => g.items.map(([id, name, spec]) => ({ id, part: 'A', zone: '', pos: g.pos, name, spec, qty: null }))),
+  ...PART_B.flatMap(g => g.items.map(([id, name, qty]) => ({ id, part: 'B', zone: g.zone, pos: g.pos, name, spec: '', qty, none: qty === null }))),
+];
+const ITEMS = ALL.filter(it => !it.none);     // 실제 점검 대상
+const VAL = {};                               // id -> 'ok' | 'fix' | 'ng'
+const PHOTOS = { check: [] };
+const MAXP = { check: 4 };
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const todayStr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+function groupHtml(g, part, gi) {
+  const rows = ALL.filter(it => it.part === part && it.pos === g.pos).map(it => it.none
+    ? `<div class="item"><div class="item-text" style="color:#aaa;">${it.name}</div><span style="font-size:12px;color:#aaa;">없음 (−)</span></div>`
+    : `<div class="item" id="it-${it.id}">
+        <div class="item-text">${it.name}${it.qty !== null ? `<span class="qty">${it.qty}개</span>` : ''}${it.spec ? `<div class="item-sub">${it.spec}</div>` : ''}</div>
+        <div class="yn">
+          <button type="button" id="ok-${it.id}" aria-label="양호" onclick="setVal('${it.id}','ok')">○</button>
+          <button type="button" id="fix-${it.id}" aria-label="요정비" onclick="setVal('${it.id}','fix')">△</button>
+          <button type="button" id="ng-${it.id}" aria-label="불량" onclick="setVal('${it.id}','ng')">×</button>
+        </div>
+      </div>
+      <div class="item-action" id="act-${it.id}"><textarea id="defect-${it.id}" placeholder="불량내용 (예: 조명 1개 커버 깨짐)"></textarea><textarea id="action-${it.id}" placeholder="조치내용 (예: 파편 수거·주변 제품 확인 후 교체)"></textarea></div>`).join('');
+  return `<div class="grp"><div class="grp-title"><span>${g.pos}${g.zone ? `<span class="zone">${g.zone}</span>` : ''}</span>
+    <button type="button" onclick="setGroup('${part}',${gi})">모두 ○</button></div>${rows}</div>`;
+}
+function renderItems() {
+  $('part-A').innerHTML = PART_A.map((g, i) => groupHtml(g, 'A', i)).join('');
+  $('part-B').innerHTML = PART_B.map((g, i) => groupHtml(g, 'B', i)).join('');
+  $('sum-total').textContent = `점검 / ${ITEMS.length}`;
+}
+function setVal(id, v) {
+  VAL[id] = v;
+  ['ok', 'fix', 'ng'].forEach(k => { $(`${k}-${id}`).className = v === k ? 'on-' + k : ''; });
+  $('it-' + id).className = 'item' + (v === 'ok' ? '' : ' ' + v);
+  $('act-' + id).className = 'item-action' + (v === 'ok' ? '' : ' show');
+  updateSummary();
+}
+// 묶음 안에서 아직 안 고른 항목만 양호로 (△·× 는 그대로 둠)
+function setGroup(part, i) {
+  const g = (part === 'A' ? PART_A : PART_B)[i];
+  g.items.forEach(([id]) => { if ($('it-' + id) && !VAL[id]) setVal(id, 'ok'); });
+}
+function updateSummary() {
+  const v = ITEMS.map(it => VAL[it.id]);
+  $('sum-done').textContent = v.filter(Boolean).length;
+  ['ok', 'fix', 'ng'].forEach(k => { $('sum-' + k).textContent = v.filter(x => x === k).length; });
+}
+
+// ── 사진 ──
+function compressImage(file, maxSide = 900, quality = 0.62) {
+  return new Promise((resolve, reject) => {
+    if (!file.type || file.type.indexOf('image/') !== 0) { reject(new Error('not an image')); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read fail'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('decode fail'));
+      img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const s = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * s)); h = Math.max(1, Math.round(h * s));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h);
+        let q = quality, url = c.toDataURL('image/jpeg', q);
+        while (url.length > 400 * 1024 && q > 0.35) { q -= 0.1; url = c.toDataURL('image/jpeg', q); }
+        resolve(url);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+async function addPhotos(input, key) {
+  const files = Array.from(input.files || []); input.value = '';
+  let skipped = 0;
+  for (const f of files) {
+    if (PHOTOS[key].length >= MAXP[key]) { skipped++; continue; }
+    try { PHOTOS[key].push(await compressImage(f)); } catch (e) { showToast('이미지를 불러오지 못했습니다.', 'error'); }
+  }
+  if (skipped) showToast(`사진은 최대 ${MAXP[key]}장입니다.`, 'error');
+  renderThumbs(key);
+}
+function removePhoto(key, i) { PHOTOS[key].splice(i, 1); renderThumbs(key); }
+function renderThumbs(key) {
+  const l = PHOTOS[key];
+  document.getElementById('thumbs-' + key).innerHTML = l.length
+    ? l.map((src, i) => `<span class="thumb"><img src="${src}" alt=""><button type="button" onclick="removePhoto('${key}',${i})">✕</button></span>`).join('')
+    : `<span class="photo-none">최대 ${MAXP[key]}장</span>`;
+}
+
+// ── 이번 달 점검 여부 ──
+let monthHasRecord = false;
+async function checkStatus() {
+  const date = $('date').value; if (!date) return;
+  const [y, m] = date.split('-'), ms = $('month-status');
+  try {
+    const d = await fetch(`${FIREBASE_URL}/${DB_NODE}/${y}/${m}.json?shallow=true`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    monthHasRecord = !!(d && Object.keys(d).length);
+    ms.className = 'status ' + (monthHasRecord ? 'done' : 'todo');
+    ms.textContent = monthHasRecord ? `✔ ${y}년 ${Number(m)}월 점검 기록이 이미 있습니다. 재점검한 경우에만 추가로 저장하세요.`
+                                    : `⚠ ${y}년 ${Number(m)}월 점검 기록이 아직 없습니다. (월 1회)`;
+  } catch (e) { monthHasRecord = false; ms.className = 'status wait'; ms.textContent = '기록 확인 실패 — 인터넷 연결을 확인하세요.'; }
+}
+
+// ── 저장 ──
+async function saveRecord() {
+  const date = $('date').value, inspector = $('inspector').value, confirmer = $('confirmer').value;
+  const late = $('late_entry').checked, lateNote = $('late_note').value.trim();
+  if (!date) return showToast('점검일자를 입력하세요.', 'error');
+  if (date > todayStr()) return showToast('점검일자가 오늘 이후입니다.', 'error');
+  if (!inspector) return showToast('점검자를 선택하세요.', 'error');
+  if (!confirmer) return showToast('승인자를 선택하세요.', 'error');
+  const miss = ITEMS.filter(it => !VAL[it.id]);
+  if (miss.length) { $('it-' + miss[0].id).scrollIntoView({ behavior: 'smooth', block: 'center' }); return showToast(`미점검 항목 ${miss.length}개 — ${miss[0].pos} ${miss[0].name}`, 'error'); }
+  for (const it of ITEMS.filter(x => VAL[x.id] !== 'ok')) for (const [k, l] of [['defect', '불량내용'], ['action', '조치내용']])
+    if (!$(`${k}-${it.id}`).value.trim()) { $(`${k}-${it.id}`).focus(); return showToast(`${it.pos} ${it.name} — ${l}을 입력하세요.`, 'error'); }
+  if (late && !lateNote) return showToast('사후입력 근거를 입력하세요.', 'error');
+  if (monthHasRecord && !confirm('이 달에 이미 점검 기록이 있습니다. 추가로 저장할까요?')) return;
+
+  const checks = {};
+  ALL.forEach((it, i) => {
+    const v = it.none ? 'na' : VAL[it.id], bad = v === 'fix' || v === 'ng';
+    checks[it.id] = { no: i, part: it.part, zone: it.zone, pos: it.pos, name: it.name, spec: it.spec, qty: it.qty, value: v,
+                      defect: bad ? $('defect-' + it.id).value.trim() : '', action: bad ? $('action-' + it.id).value.trim() : '' };
+  });
+  const cnt = k => ITEMS.filter(it => VAL[it.id] === k).length;
+  const meta = { date, inspector, confirmer, period: 'monthly', created_at: Date.now(), reviewed: false, reviewed_at: null };
+  if (late) Object.assign(meta, { late_entry: true, late_entered_on: todayStr(), late_note: lateNote });
+  const payload = { meta, checks, fix_count: cnt('fix'), ng_count: cnt('ng'), notes: $('notes').value.trim(), improve: $('improve').value.trim(),
+                    action_by: $('action_by').value.trim(), photos: PHOTOS.check.length ? PHOTOS.check : null, has_alert: cnt('fix') + cnt('ng') > 0 };
+  const [y, m] = date.split('-'), btn = $('btn-save'); btn.disabled = true; btn.textContent = '저장 중...';
+  try {
+    const res = await fetch(`${FIREBASE_URL}/${DB_NODE}/${y}/${m}.json`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    showToast(`저장 완료! ✓  ○ ${cnt('ok')} · △ ${cnt('fix')} · × ${cnt('ng')}`, 'success');
+    setTimeout(() => location.reload(), 2400);
+  } catch (e) { console.error(e); showToast('저장 실패 — 인터넷 연결을 확인하고 다시 눌러주세요.', 'error'); btn.disabled = false; btn.textContent = '저 장 하 기'; }
+}
+let toastTimer;
+function showToast(msg, type) {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast show ' + (type || '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.className = 'toast'; }, 3000);
+}
+$('date').value = todayStr(); renderItems(); checkStatus();
+</script>
+</body>
+</html>

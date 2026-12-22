@@ -8,7 +8,7 @@ HACCP 일지를 휴대폰·태블릿 브라우저로 작성하고, PC에서 조�
 | 페이지 | 주소 | 용도 |
 |---|---|---|
 | 메뉴 (첫 화면) | https://jindori1204-pixel.github.io/qc-logs/ | 모든 일지로 이동 |
-| 조회·결재 | https://jindori1204-pixel.github.io/qc-logs/review.html | 전체 일지 조회·결재·인쇄 (16개 탭) |
+| 조회·결재 | https://jindori1204-pixel.github.io/qc-logs/review.html | 전체 일지 조회·결재·인쇄 (17개 탭) |
 | 온도 점검 일지 | https://jindori1204-pixel.github.io/qc-logs/temperature_log.html | 냉장·냉동고 온도 (1일 3회) |
 | 일반위생관리 점검표 | https://jindori1204-pixel.github.io/qc-logs/hygiene_log.html | 일일·주간·월간·분기·연간 위생점검 |
 | 방충·방서 점검표 | https://jindori1204-pixel.github.io/qc-logs/pest_log.html | 포충등·트랩 점검 |
@@ -22,6 +22,7 @@ HACCP 일지를 휴대폰·태블릿 브라우저로 작성하고, PC에서 조�
 | CCP 검증점검표 | https://jindori1204-pixel.github.io/qc-logs/ccp_log.html | 금속검출·소독·세척 CCP 검증 |
 | 원료입고 | https://jindori1204-pixel.github.io/qc-logs/incoming_log.html | 원료 입고 기록 |
 | 저수조 위생점검 일지 | https://jindori1204-pixel.github.io/qc-logs/water_tank_log.html | 19개 항목 양호/불량 · 월 1회 · 청소(반기 1회) 기록 (잔류염소·사진은 별지 첨부), 다음 청소 예정 표시 |
+| 칼·가위·유리·플라스틱 점검표 | https://jindori1204-pixel.github.io/qc-logs/tool_glass_log.html | [품질-35] 도구·보관·운송 11개 + 장소별 28개 항목 ○/△/× · 월 1회 |
 | 조도 측정 기록부 | https://jindori1204-pixel.github.io/qc-logs/illuminance_log.html | 14개 지점 조도(Lux) · 월 1회(매월 초) · 기준 미달 시 부적합 자동판정 |
 | MF 산지직송 검품일지 | https://jindori1204-pixel.github.io/qc-logs/mf_inspection_log.html | MF 출고품 검품 (검품기준서 WF-QC-104) |
 
