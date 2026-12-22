@@ -274,6 +274,17 @@
         padding: 0; font-family: 'Malgun Gothic', sans-serif; font-size: 9.5pt; color: #000; }
       .p-title { font-size: 15pt; font-weight: bold; text-align: center; margin-bottom: 4mm; letter-spacing: 2px; }
       .p-company { text-align: center; font-size: 9pt; color: #555; margin-bottom: 5mm; }
+      /* 결재칸: 모든 일지 공통 — 첫 장 맨 위 오른쪽 */
+      .p-head { display: flex; align-items: center; gap: 4mm; margin-bottom: 3mm; page-break-inside: avoid; break-inside: avoid; }
+      .p-head-t { flex: 1; min-width: 0; }
+      .p-head .p-title { margin-bottom: 1.5mm; word-break: keep-all; }
+      .p-head .p-company { margin-bottom: 0 !important; }
+      .p-sign { display: flex; flex: 0 0 auto; border: 0.75pt solid #000; }
+      .p-sign-side { display: flex; align-items: center; justify-content: center; width: 17px; padding: 0 2px; font-size: 8.5pt; font-weight: bold; line-height: 1.5; text-align: center; background: #ececec; }
+      .p-sign-box { width: 84px; text-align: center; border-left: 0.75pt solid #000; }
+      .p-sign-title { background: #ececec; padding: 2px; font-size: 8.5pt; font-weight: bold; border-bottom: 0.75pt solid #000; }
+      .p-sign-name { padding: 8px 2px 3px; font-size: 9.5pt; white-space: nowrap; }
+      .p-sign-stamp { padding: 0 2px 5px; font-size: 7.5pt; color: #555; }
       .p-meta { width: 100%; border-collapse: collapse; margin-bottom: 5mm; page-break-inside: avoid; }
       .p-meta td { border: 1px solid #000; padding: 4px 8px; font-size: 9.5pt; }
       .p-meta .lbl { background: #f0f0f0; font-weight: bold; width: 70px; }
@@ -285,11 +296,6 @@
       .p-table td { border: 1px solid #000; padding: 4px 6px; }
       .p-table tr { page-break-inside: avoid; break-inside: avoid; }
       .p-table.p-tight th, .p-table.p-tight td { padding: 2px 3px; line-height: 1.25; }   /* MF 검품: A4 1장 */
-      .p-sign { display: flex; justify-content: flex-end; gap: 15mm; margin-top: 6mm; page-break-inside: avoid; }
-      .p-sign-box { border: 1px solid #000; width: 70px; text-align: center; }
-      .p-sign-title { background: #f0f0f0; padding: 3px; font-size: 9pt; font-weight: bold; border-bottom: 1px solid #000; }
-      .p-sign-name { padding: 10px 4px 6px; font-size: 10pt; }
-      .p-sign-stamp { padding: 0 4px 6px; font-size: 8pt; color: #555; }
       /* 첨부사진 인쇄 — 한 장씩 잘리지 않게 */
       .p-photos { display: flex; flex-wrap: wrap; gap: 4mm; margin-bottom: 4mm; }
       .p-photos img { max-width: 70mm; max-height: 70mm; border: 1px solid #000; page-break-inside: avoid; break-inside: avoid; }
@@ -316,8 +322,6 @@
       .p-table tbody.p-grp { break-inside: avoid; page-break-inside: avoid; }
       .p-meta { page-break-inside: avoid; break-inside: avoid; }
       .p-section { break-after: avoid; }
-      .p-sign-box { border: 0.75pt solid #000; }
-      .p-sign-title { border-bottom: 0.75pt solid #000; }
 
       /* ── 저수조 일지: 청소 기록까지 A4 1장 (청소 사진만 다음 장) ── */
       .p-water .p-title { margin-bottom: 1.5mm; }
@@ -327,17 +331,12 @@
       .p-water .p-table { margin-bottom: 3mm; }
       .p-water .p-table th, .p-water .p-table td { padding: 3px 6px; line-height: 1.3; }
       .p-water .p-section { margin: 2.5mm 0 1.5mm; }
-      .p-water .p-sign { margin-top: 3mm; }
-      .p-water .p-sign-box { width: 88px; }
-      .p-water .p-sign-name { padding: 6px 2px 3px; white-space: nowrap; }
-      .p-water .p-sign-stamp { padding-bottom: 3px; }
       .p-water .wt-photos img { width: 43mm; height: 32mm; object-fit: cover; border: 1px solid #000; margin: 0 1.5mm 1mm 0; }
       /* 불량 조치·특이사항·사진이 많은 날은 한 단계 더 촘촘하게 */
       .p-water.p-dense .p-title { font-size: 13pt; }
       .p-water.p-dense .p-meta td { padding: 1.5px 6px; font-size: 8.5pt; }
       .p-water.p-dense .p-table th, .p-water.p-dense .p-table td { padding: 1px 6px; line-height: 1.2; font-size: 8pt; }
       .p-water.p-dense .p-company, .p-water.p-dense .p-meta, .p-water.p-dense .p-table { margin-bottom: 2mm; }
-      .p-water.p-dense .p-sign { margin-top: 2mm; }
       /* ── 칼·유리·플라스틱 점검표: 이상 없으면 A4 1장 ── */
       .p-tg .p-title { font-size: 13pt; margin-bottom: 1mm; letter-spacing: 1px; }
       .p-tg .p-company { margin-bottom: 2mm; font-size: 8pt; }
@@ -347,11 +346,6 @@
       .p-tg .p-table { margin-bottom: 1.5mm; }
       .p-tg .p-table th, .p-tg .p-table td { padding: 1px 4px; font-size: 7.5pt; line-height: 1.22; }
       .p-tg .c { text-align: center; }
-      .p-tg .p-sign { margin-top: 1.5mm; }
-      .p-tg .p-sign-box { width: 88px; }
-      .p-tg .p-sign-title { padding: 1px; font-size: 8pt; }
-      .p-tg .p-sign-name { padding: 4px 2px 1px; font-size: 9pt; white-space: nowrap; }
-      .p-tg .p-sign-stamp { padding-bottom: 2px; font-size: 7pt; }
     }
   </style>
 </head>
@@ -2818,18 +2812,20 @@ function printBase(r, title, bodyHtml) {
     ? `결재완료 (${r.meta.confirmed_by||CONFIRMER}, ${new Date(r.meta.reviewed_at).toLocaleString('ko-KR')})`
     : '미결재';
   document.getElementById('print-area').innerHTML = `
-    <div class="p-title">${title}</div>
-    <div class="p-company">㈜위드프레쉬</div>
+    <div class="p-head">
+      <div class="p-head-t"><div class="p-title">${title}</div><div class="p-company">㈜위드프레쉬</div></div>
+      <div class="p-sign">
+        <div class="p-sign-side">결재</div>
+        <div class="p-sign-box"><div class="p-sign-title">작성자</div><div class="p-sign-name">${writerName}</div><div class="p-sign-stamp">(인)</div></div>
+        <div class="p-sign-box"><div class="p-sign-title">확인자</div><div class="p-sign-name">${r.meta.confirmer || CONFIRMER}</div><div class="p-sign-stamp">(인)</div></div>
+      </div>
+    </div>
     <table class="p-meta">
       <tr><td class="lbl">점검일자</td><td>${r.meta.date}</td><td class="lbl">작성자</td><td>${writerName}</td></tr>
       <tr><td class="lbl">결재상태</td><td colspan="3">${reviewedStr}</td></tr>
       ${r.meta.late_entry ? `<tr><td class="lbl">사후입력</td><td colspan="3">${r.meta.date} 일지를 ${r.meta.late_entered_on || ''}에 전산 입력${r.meta.late_note ? ` (근거: ${r.meta.late_note})` : ' (근거: 비고)'}</td></tr>` : ''}
     </table>
-    ${bodyHtml}
-    <div class="p-sign">
-      <div class="p-sign-box"><div class="p-sign-title">작성자</div><div class="p-sign-name">${writerName}</div><div class="p-sign-stamp">(인)</div></div>
-      <div class="p-sign-box"><div class="p-sign-title">확인자</div><div class="p-sign-name">${r.meta.reviewed ? (r.meta.confirmed_by||CONFIRMER) : ''}</div><div class="p-sign-stamp">(인)</div></div>
-    </div>`;
+    ${bodyHtml}`;
   markPrintLeftCells();
 }
 
