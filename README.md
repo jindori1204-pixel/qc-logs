@@ -21,7 +21,7 @@ HACCP 일지를 휴대폰·태블릿 브라우저로 작성하고, PC에서 조�
 | CCP 모니터링일지 | https://jindori1204-pixel.github.io/qc-logs/ccp_monitor_log.html | CCP-1B 세척 · CCP-1BC 소독·헹굼 · CCP-2P 금속검출 (현장 태블릿) |
 | CCP 검증점검표 | https://jindori1204-pixel.github.io/qc-logs/ccp_log.html | 금속검출·소독·세척 CCP 검증 |
 | 원료입고 | https://jindori1204-pixel.github.io/qc-logs/incoming_log.html | 원료 입고 기록 |
-| 저수조 위생점검 일지 | https://jindori1204-pixel.github.io/qc-logs/water_tank_log.html | 19개 항목 양호/불량 · 월 1회 · 청소(반기 1회) 시 탱크별 잔류염소·pH·탁도 판정, 다음 청소 예정 표시 |
+| 저수조 위생점검 일지 | https://jindori1204-pixel.github.io/qc-logs/water_tank_log.html | 19개 항목 양호/불량 · 월 1회 · 청소(반기 1회) 기록 (잔류염소·사진은 별지 첨부), 다음 청소 예정 표시 |
 | 조도 측정 기록부 | https://jindori1204-pixel.github.io/qc-logs/illuminance_log.html | 14개 지점 조도(Lux) · 월 1회(매월 초) · 기준 미달 시 부적합 자동판정 |
 | MF 산지직송 검품일지 | https://jindori1204-pixel.github.io/qc-logs/mf_inspection_log.html | MF 출고품 검품 (검품기준서 WF-QC-104) |
 
