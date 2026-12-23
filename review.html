@@ -346,6 +346,11 @@
       .p-tg .p-table { margin-bottom: 1.5mm; }
       .p-tg .p-table th, .p-tg .p-table td { padding: 1px 4px; font-size: 7.5pt; line-height: 1.22; }
       .p-tg .c { text-align: center; }
+      /* 자체 검·교정 일지: A4 1장 */
+      .p-cal .p-meta, .p-cal .p-table { margin-bottom: 2mm; }
+      .p-cal .p-meta td { padding: 2px 6px; font-size: 8pt; line-height: 1.35; }
+      .p-cal .p-section { margin: 2mm 0 1mm; font-size: 9pt; }
+      .p-cal .p-table th, .p-cal .p-table td { padding: 2.5px 5px; font-size: 8pt; line-height: 1.3; }
     }
   </style>
 </head>
@@ -384,6 +389,7 @@
   <button class="log-tab" data-type="illuminance" onclick="switchTab('illuminance')">💡 조도측정</button>
   <button class="log-tab" data-type="water_tank" onclick="switchTab('water_tank')">💧 저수조</button>
   <button class="log-tab" data-type="tool_glass" onclick="switchTab('tool_glass')">🔪 칼·유리·플라스틱</button>
+  <button class="log-tab" data-type="calibration" onclick="switchTab('calibration')">📏 검·교정</button>
 </div>
 
 <!-- 필터 -->
@@ -623,6 +629,15 @@ const TAB_CONFIG = {
     rowFn: renderToolGlassRow,
     modalFn: renderToolGlassModal,
     printFn: printToolGlass,
+  },
+  calibration: {
+    label: '자체 검·교정 일지',
+    cycle: '연 1회',
+    path: (y, m) => `calibration_logs/${y}/${m}`,
+    headers: ['검·교정일자','계측기','결과','작성자','사진','결재상태','결재일시'],
+    rowFn: renderCalRow,
+    modalFn: renderCalModal,
+    printFn: printCal,
   },
 };
 
@@ -2616,6 +2631,61 @@ function printToolGlass(r) {
     ${wtArr(r.photos).length ? `<div class="p-section" style="page-break-before:always;">■ 점검 사진 (${r.meta.date})</div><div>${wtArr(r.photos).map(src => `<img src="${src}" style="width:85mm;height:64mm;object-fit:contain;border:1px solid #000;margin:0 2mm 2mm 0;">`).join('')}</div>` : ''}`;
 }
 
+// ── 자체 검·교정 일지 (계측기별 연 1회) — calibration_log.html 에서 입력 ──
+const CAL_SLOTS = { scale: [['weight','표준 분동'],['zero','0점'],['w500','500g 분동'],['w1000','1kg 분동'],['w1500','500g + 1kg 분동']], thermo: [['r1','1차'],['r2','2차']], timer: [['start','시작점'],['end','종료점']] };
+const calRes = v => v === 'ok' ? '합격' : v === 'ng' ? '불합격' : '—';
+const calSign = (n, d) => (n > 0 ? '+' : '') + Number(n).toFixed(d);
+const calPhotos = (r, k) => wtArr((r.photos || {})[k]);
+const calNl = v => tgEsc(v).replace(/\n/g, '<br>');
+// 결과표 — 조회·인쇄 공용 [머리글, 행들]
+function calTable(r) {
+  if (r.kind === 'scale') { const s = r.scale || {}, ps = wtArr(s.points);
+    return [['표준분동값','측정값','보정률','합격 판정'], ps.map((p, i) => [`${illumFmt(p.std)} g`, `${illumFmt(p.measured)} g`, ...(i ? [] : [`@${ps.length + 1}@${calSign(s.dev_pct || 0, 2)}%`, `@${ps.length + 1}@${calRes(r.result)}`])]).concat([[`평균 ${illumFmt(s.avg_std)} g`, `평균 ${illumFmt(s.avg_measured)} g`]])]; }
+  if (r.kind === 'timer') { const t = r.timer || {};
+    return [['표준 값(A)<br>시작점','타이머 값(B)<br>시작점','표준 값(A)<br>종료점','타이머 값(B)<br>종료점','오차(A-B)','합격 판정'], [[t.std_start, t.timer_start, t.std_end, t.timer_end, `${calSign(t.err || 0, 0)}초`, calRes(r.result)]]]; }
+  return [['구분','표준온도계<br>지시값','보정값','검·교정 온도계 값(A)<br>보정값 적용',`${tgEsc(r.target)} 온도계 값(B)`,'오차(A-B)','합격 판정'],
+    wtArr(r.rounds).map(x => [x.label, `${Number(x.raw).toFixed(1)}℃`, `${calSign(x.corr, 1)}℃`, `${Number(x.a).toFixed(1)}℃`, `${Number(x.b).toFixed(1)}℃`, `${calSign(x.err, 1)}℃`, calRes(x.result)])];
+}
+function calTableHtml(r, cls) {
+  const [h, rows] = calTable(r);
+  return `<table class="${cls}"><thead><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(l => `<tr>${l.map(c => { const m = /^@(\d+)@(.*)$/.exec(c || ''); const v = m ? m[2] : (c || '');
+    return `<td${m ? ` rowspan="${m[1]}"` : ''} style="text-align:center;${v === '불합격' ? 'font-weight:bold;' : ''}"${v === '불합격' ? ' class="fail"' : ''}>${v}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+}
+const calStd = r => r.standard ? `${tgEsc(r.standard.name)} · 성적서 ${tgEsc(r.standard.cert)} · 교정일 ${tgEsc(r.standard.date)} · 차기 예정일 ${tgEsc(r.standard.due)}${r.standard.overdue ? ' (검·교정 당시 예정일 지남)' : ''}` : r.kind === 'timer' ? '한국표준과학연구원 표준시각프로그램(UTCk 3.1)' : '—';
+const calOl = l => wtArr(l).map((x, i) => `${i + 1}. ${tgEsc(x)}`).join('<br>');
+function renderCalRow(r) {
+  const n = photoCount(r);
+  return `<td><strong>${r.meta.date}</strong>${lateBadge(r)}</td><td><strong>${tgEsc(r.equip_name)}</strong></td>
+    <td>${r.result === 'ng' ? '<span class="alert-dot"></span><span class="fail">불합격</span>' : '<span class="ok">합격</span>'}</td><td>${r.meta.inspector || '—'}</td>
+    <td>${n ? `<span class="photo-cell-mark">📷 ${n}장</span>` : '<span class="photo-cell-none">—</span>'}</td><td>${statusCell(r)}</td><td>${reviewedAtCell(r)}</td>`;
+}
+function renderCalModal(r) {
+  return `<table class="detail-table"><tr><td class="lbl-col">검·교정 제품명</td><td><strong>${tgEsc(r.equip_name)}</strong></td></tr><tr><td class="lbl-col">사용 표준기</td><td${r.standard && r.standard.overdue ? ' class="fail"' : ''}>${calStd(r)}</td></tr>
+      <tr><td class="lbl-col">판정기준</td><td>${tgEsc(r.criterion)}</td></tr><tr><td class="lbl-col">차기 예정일</td><td>${tgEsc(r.next_due)}</td></tr></table>
+    <div style="margin:4px 0 8px;font-weight:bold;">■ 검·교정 결과</div>${calTableHtml(r, 'detail-table')}
+    ${r.deviation || r.action ? `<div class="alert-box"><h4>이탈 내용</h4>${calNl(r.deviation) || '—'}<h4 style="margin-top:8px;">개선조치 및 결과</h4>${calNl(r.action) || '—'}</div>` : ''}
+    ${(CAL_SLOTS[r.kind] || []).map(([k, l]) => photoStrip(calPhotos(r, k), l)).join('')}`;
+}
+function printCal(r) {
+  const slots = CAL_SLOTS[r.kind] || [], cols = r.kind === 'scale' ? 3 : 2;
+  const cell = ([k, l]) => { const ph = calPhotos(r, k); return `<td style="width:${100 / cols}%;padding:1.5mm;text-align:center;vertical-align:top;"><div style="font-weight:bold;margin-bottom:1mm;">${l}</div>
+    <div style="height:${cols === 3 ? 34 : 52}mm;display:flex;gap:1mm;justify-content:center;align-items:center;">${ph.map(s => `<img src="${s}" style="max-width:${100 / ph.length - 1}%;max-height:100%;object-fit:contain;">`).join('')}</div></td>`; };
+  let photoRows = ''; for (let i = 0; i < slots.length; i += cols) { const l = slots.slice(i, i + cols); photoRows += `<tr>${l.map(cell).join('')}${'<td></td>'.repeat(cols - l.length)}</tr>`; }
+  printBase(r, '자체 검·교정 일지', `
+    <table class="p-meta" style="margin-bottom:2mm;">
+      <tr><td class="lbl" style="width:18%;">검·교정 제품명</td><td style="font-weight:bold;">${tgEsc(r.equip_name)}</td><td class="lbl" style="width:18%;">차기 예정일</td><td>${tgEsc(r.next_due)}</td></tr>
+      <tr><td class="lbl">사용 표준기</td><td colspan="3">${calStd(r)}</td></tr>
+      <tr><td class="lbl">검·교정 방법</td><td colspan="3">${calOl(r.method)}</td></tr>
+      <tr><td class="lbl">판정기준</td><td colspan="3">${tgEsc(r.criterion)}</td></tr>
+      <tr><td class="lbl">개선조치 방법</td><td colspan="3">${calOl(r.corrective)}</td></tr>
+    </table>
+    <div class="p-section">■ 검·교정 사진</div><table class="p-table"><tbody>${photoRows}</tbody></table>
+    <div class="p-section">■ 검·교정 결과</div>${calTableHtml(r, 'p-table')}
+    <table class="p-table"><thead><tr><th style="width:50%;">이탈 내용</th><th>개선조치 및 결과</th></tr></thead><tbody><tr><td style="height:14mm;vertical-align:top;">${calNl(r.deviation)}</td><td style="vertical-align:top;">${calNl(r.action)}</td></tr></tbody></table>`);
+  const area = document.getElementById('print-area');
+  area.innerHTML = `<div class="p-cal">${area.innerHTML}</div>`;
+}
+
 // ── 결재 처리 ────────────────────────────────────────────
 async function approveRecord() {
   const btn = document.getElementById('btn-approve');
@@ -2735,6 +2805,19 @@ function sheetRows(type, recs) {
           r.meta.inspector || '', r.meta.confirmer || '', approval(r), xDate(r.meta.reviewed_at), xDate(r.meta.created_at),
           r.meta.late_entry ? `${r.meta.late_entered_on || ''} ${r.meta.late_note || ''}`.trim() : '']);
       });
+    });
+    return [head, ...rows];
+  }
+  if (type === 'calibration') {
+    const head = ['검·교정일자','계측기','구분','표준값(A)','측정값(B)','오차/보정률','결과','판정기준','사용 표준기','이탈 내용','개선조치 및 결과','차기 예정일','사진','작성자','확인자','결재','결재일시','등록일시','사후입력'];
+    const rows = [];
+    recs.forEach(r => {
+      const s = r.scale || {}, t = r.timer || {};
+      const lines = r.kind === 'scale' ? wtArr(s.points).map(p => [p.std + 'g', p.std, p.measured, '', '']).concat([['평균', s.avg_std, s.avg_measured, calSign(s.dev_pct || 0, 2) + '%', calRes(r.result)]])
+        : r.kind === 'timer' ? [['타이머', `${t.std_start}~${t.std_end}`, `${t.timer_start}~${t.timer_end}`, calSign(t.err || 0, 0) + '초', calRes(r.result)]]
+        : wtArr(r.rounds).map(x => [`${x.label} (지시값 ${x.raw}, 보정값 ${x.corr})`, x.a, x.b, x.err, calRes(x.result)]);
+      lines.forEach((l, i) => rows.push([r.meta.date, r.equip_name || '', ...l, r.criterion || '', calStd(r).replace(/&amp;/g, '&'), i ? '' : (r.deviation || ''), i ? '' : (r.action || ''), r.next_due || '', i ? '' : (photoCount(r) || ''),
+        r.meta.inspector || '', r.meta.confirmer || '', approval(r), xDate(r.meta.reviewed_at), xDate(r.meta.created_at), r.meta.late_entry ? `${r.meta.late_entered_on || ''} ${r.meta.late_note || ''}`.trim() : '']));
     });
     return [head, ...rows];
   }

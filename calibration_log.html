@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a3a5c">
+  <title>자체 검·교정 일지 — ㈜위드프레쉬</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; font-size: 14px; background: #f0f2f5; color: #222; }
+    .container { max-width: 640px; margin: 0 auto; padding: 14px 14px 40px; }
+
+    .page-header { text-align: center; padding: 18px 0 14px; }
+    .page-header h1 { font-size: 19px; font-weight: bold; color: #1a3a5c; letter-spacing: 1px; }
+    .page-header p { font-size: 12px; color: #888; margin-top: 3px; }
+
+    .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 5px rgba(0,0,0,.08); }
+    .section-title { font-size: 13px; font-weight: bold; color: #1a3a5c; border-left: 4px solid #1a3a5c; padding-left: 8px; margin-bottom: 14px; }
+    .section-sub { font-size: 11px; color: #888; margin-left: 6px; font-weight: normal; }
+
+    .month-status { border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; line-height: 1.5; }
+    .month-status.todo { background: #fff3e0; color: #8a4b00; border: 1.5px solid #ffcc80; }
+    .month-status.done { background: #e8f5e9; color: #1b5e20; border: 1.5px solid #a5d6a7; }
+    .month-status.wait { background: #eef2f6; color: #607080; }
+
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field label { display: block; font-size: 12px; color: #666; margin-bottom: 5px; }
+    .field input, .field select, .field textarea { width: 100%; padding: 10px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #1a3a5c; outline: none; }
+    .field.full { grid-column: 1/-1; }
+
+    .std-box { font-size: 12.5px; color: #444; line-height: 1.7; }
+    .std-box b { color: #1a3a5c; }
+    .std-box ul { padding-left: 16px; margin: 2px 0 6px; }
+    .std-box .lux540 { color: #c62828; font-weight: bold; }
+    .std-box .lux220 { color: #2e5f8a; font-weight: bold; }
+    details.ref { margin-top: 8px; font-size: 12px; color: #555; }
+    details.ref summary { cursor: pointer; color: #2e5f8a; font-weight: bold; padding: 4px 0; }
+    details.ref table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    details.ref td, details.ref th { border: 1px solid #e0e0e0; padding: 5px 7px; text-align: left; }
+    details.ref th { background: #f5f8fc; }
+    .method { background: #f5f8fc; border-radius: 8px; padding: 9px 11px; font-size: 12.5px; color: #34495e; margin-top: 10px; }
+
+    /* 측정 지점 */
+    .pt { border: 1.5px solid #e6eaef; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .pt.ok { border-color: #a5d6a7; background: #fbfefb; }
+    .pt.ng { border-color: #ef9a9a; background: #fffafa; }
+    .pt-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+    .pt-no { flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%; background: #1a3a5c; color: #fff; font-size: 12px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+    .pt-name { flex: 1; font-size: 14px; font-weight: bold; color: #222; line-height: 1.35; }
+    .pt-name small { display: block; font-size: 11px; color: #888; font-weight: normal; margin-top: 2px; }
+    .pt-std { flex: 0 0 auto; font-size: 11.5px; font-weight: bold; padding: 3px 8px; border-radius: 12px; background: #e3edf7; color: #2e5f8a; }
+    .pt-std.s540 { background: #fdecea; color: #c62828; }
+    .pt-body { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+    .lux-wrap { position: relative; }
+    .lux-input { width: 100%; padding: 11px 44px 11px 10px; border: 1.5px solid #ddd; border-radius: 8px; font-size: 17px; text-align: center; font-family: inherit; -moz-appearance: textfield; }
+    .lux-input::-webkit-inner-spin-button, .lux-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .lux-input:focus { border-color: #1a3a5c; outline: none; }
+    .lux-unit { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #aaa; pointer-events: none; }
+    .judge { min-width: 78px; text-align: center; padding: 10px 6px; border-radius: 8px; font-size: 14px; font-weight: bold; background: #f3f4f6; color: #aaa; }
+    .judge.ok { background: #e8f5e9; color: #2e7d32; }
+    .judge.ng { background: #ffebee; color: #c62828; }
+
+    .pt-photo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .btn-photo { display: inline-block; padding: 8px 12px; background: #2e5f8a; color: #fff; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; }
+    .btn-photo:active { background: #1a3a5c; }
+    .thumb { position: relative; width: 64px; height: 64px; border: 1.5px solid #ddd; border-radius: 8px; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb button { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; border: none; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; }
+    .photo-none { font-size: 11.5px; color: #bbb; }
+
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+    .summary div { background: #f5f8fc; border-radius: 8px; padding: 10px 4px; }
+    .summary .n { font-size: 20px; font-weight: bold; color: #1a3a5c; }
+    .summary .ng .n { color: #c62828; }
+    .summary .l { font-size: 11.5px; color: #777; margin-top: 2px; }
+
+    .dev { border: 1.5px solid #ffcdd2; background: #fff8f8; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .dev-title { font-size: 13px; font-weight: bold; color: #c62828; margin-bottom: 8px; }
+    .dev .info-grid { gap: 8px; }
+    .dev textarea { min-height: 54px; resize: vertical; }
+    .dev-empty { font-size: 12.5px; color: #999; text-align: center; padding: 8px 0; }
+
+    .late-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; }
+    .late-row input { width: 18px; height: 18px; }
+    #late-note-wrap { display: none; margin-top: 8px; }
+
+    .btn-save { width: 100%; padding: 16px; background: #1a3a5c; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; font-family: inherit; letter-spacing: 1px; margin-top: 4px; }
+    .btn-save:active { background: #0f2540; }
+    .btn-save:disabled { background: #aab; }
+
+    .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); max-width: 90%; background: #333; color: #fff; padding: 12px 22px; border-radius: 24px; font-size: 13.5px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 999; }
+    .toast.show { opacity: 1; }
+    .toast.success { background: #2e7d32; }
+    .toast.error { background: #c62828; }
+  
+    .eq-group { font-size: 12px; font-weight: bold; color: #666; margin: 10px 0 6px; }
+    .eq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .eq { text-align: left; padding: 10px; border: 1.5px solid #ddd; border-radius: 10px; background: #fff; font-family: inherit; font-size: 13.5px; font-weight: bold; color: #222; cursor: pointer; }
+    .eq small { display: block; font-size: 11.5px; font-weight: normal; color: #666; margin-top: 3px; }
+    .eq.due small { color: #b45309; font-weight: bold; }
+    .eq.done small { color: #2e7d32; font-weight: bold; }
+    .eq.bad small { color: #c62828; font-weight: bold; }
+    .eq.on { border-color: #1a3a5c; background: #e3edf7; box-shadow: inset 0 0 0 1px #1a3a5c; }
+    .row { border: 1.5px solid #e6eaef; border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .row.ok { border-color: #a5d6a7; background: #fbfefb; }
+    .row.ng { border-color: #ef9a9a; background: #fffafa; }
+    .row h3 { font-size: 14px; color: #1a3a5c; margin-bottom: 8px; }
+    .calc { margin-top: 10px; padding: 9px 11px; background: #f5f8fc; border-radius: 8px; font-size: 13.5px; line-height: 1.6; }
+    .calc b { font-size: 15px; }
+    .result { text-align: center; padding: 14px; border-radius: 10px; font-size: 17px; font-weight: bold; background: #f3f4f6; color: #777; }
+    .result.ok { background: #e8f5e9; color: #2e7d32; }
+    .result.ng { background: #ffebee; color: #c62828; }
+    .warn { background: #fff3e0; border: 1.5px solid #ffcc80; color: #8a4b00; border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.55; margin-top: 10px; }
+    .method ol { padding-left: 18px; line-height: 1.6; } .method p { margin-top: 6px; line-height: 1.6; }
+    .slot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid #eef1f5; }
+    .slot:first-child { border-top: 0; }
+    .slot b { flex: 1 1 110px; font-size: 13px; }
+    .thumbs { display: inline-flex; gap: 6px; }
+    .std { border-top: 1px solid #eef1f5; padding: 12px 0; } .std:first-child { border-top: 0; }
+    .std h4 { font-size: 13.5px; margin-bottom: 8px; color: #1a3a5c; }
+    .std .late { color: #c62828; font-size: 12px; font-weight: bold; }
+    .btn-sub { width: 100%; padding: 12px; background: #fff; color: #1a3a5c; border: 1.5px solid #1a3a5c; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; font-family: inherit; }
+    .field input, .field select, .field textarea { min-width: 0; }
+    .field textarea { min-height: 60px; resize: vertical; }
+    button:focus-visible, .btn-photo:focus-within, summary:focus-visible { outline: 3px solid #2e5f8a; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="page-header"><h1>자체 검·교정 일지</h1><p>㈜위드프레쉬 · 계측기별 연 1회</p></div>
+  <div class="month-status wait" id="status">검·교정 현황 확인 중…</div>
+
+  <div class="card"><div class="section-title">■ 계측기 선택 <span class="section-sub">누르면 양식이 열립니다</span></div><div id="equip"></div></div>
+
+  <div class="card">
+    <details class="ref" style="margin:0;"><summary id="std-sum">표준기 · 외부 교정 정보</summary>
+      <div style="font-size:12px;color:#666;margin:6px 0;line-height:1.6;">새 교정성적서를 받으면 여기를 고치고 저장하세요. 이후 작성하는 일지에 적용됩니다.</div>
+      <div id="stds"></div>
+      <button type="button" class="btn-sub" onclick="saveStds()">표준기 정보 저장</button>
+    </details>
+  </div>
+
+  <div id="form" style="display:none;">
+    <div class="card">
+      <div class="section-title" id="f-title"></div>
+      <div class="info-grid">
+        <div class="field"><label for="date">검·교정 일자</label><input type="date" id="date" onchange="recalc()"></div>
+        <div class="field"><label for="inspector">작성자</label><select id="inspector"><option value="">선택하세요</option><option>전혜진 계장</option><option>김현우 부장</option></select></div>
+        <div class="field full"><label for="confirmer">승인자</label><select id="confirmer"><option>김현우 부장</option></select></div>
+      </div>
+      <div id="std-warn"></div>
+      <details class="ref"><summary>검·교정 방법 · 판정기준 · 개선조치 방법</summary><div class="method" id="f-method"></div></details>
+    </div>
+    <div class="card"><div class="section-title">■ 검·교정 결과 <span class="section-sub" id="f-crit"></span></div><div id="f-rows"></div><div class="result" id="result">미입력</div><div id="f-note"></div></div>
+    <div class="card"><div class="section-title">■ 사진 <span class="section-sub">칸마다 최대 2장</span></div><div id="f-photos"></div></div>
+    <div class="card"><div class="section-title">■ 이탈 내용 · 개선조치 <span class="section-sub">부적합이면 작성</span></div>
+      <div class="info-grid">
+        <div class="field full"><label for="deviation">이탈 내용</label><textarea id="deviation"></textarea></div>
+        <div class="field full"><label for="action">개선조치 및 결과</label><textarea id="action" placeholder="예) 보정 후 재측정하여 기준 이내 확인"></textarea></div>
+      </div></div>
+    <div class="card">
+      <label class="late-row"><input type="checkbox" id="late_entry" onchange="toggleLate()"> 사후 전산입력 (종이 일지를 옮겨 적는 경우)</label>
+      <div id="late-note-wrap" class="field"><label for="late_note">근거</label><input type="text" id="late_note" placeholder="예) 종이 검·교정 일지 원본 기준"></div>
+    </div>
+    <button class="btn-save" id="btn-save" onclick="saveRecord()">저 장 하 기</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const FIREBASE_URL = 'https://withfresh-haccp-default-rtdb.asia-southeast1.firebasedatabase.app';
+const DB_NODE = 'calibration_logs';
+const META_NODE = 'calibration_meta';   // last/{계측기}: 마지막 실시일·결과, standards: 표준기 정보
+
+// ── 계측기 (2025년 검·교정 기록부와 같은 18개). base = 2025년 실시일 ──
+const S = (id, name) => ({ id, name, kind: 'scale', base: '2025-07-21' });
+const T = (id, name, target, corr) => ({ id, name, kind: 'thermo', target, corr, base: '2025-09-12' });
+const EQUIP = [
+  S('scale1','저울1'), S('scale2','저울2'), S('scale3','저울3'), S('scale4','저울4'), S('scale5','저울5'), S('scale6','저울6'), S('scale7','저울7'),
+  T('sauce','소스 냉장고 온도계','판넬','cold'), T('freezer1','제1 냉동고 온도계','판넬','freeze'), T('freezer2','제2 냉동고 온도계','판넬','freeze'),
+  T('freezing','동결고 판넬 온도계','판넬','freeze'), T('probe','탐침 온도계','탐침','cold'),
+  T('room1','작업장 온도계1','작업장','cold'), T('room2','작업장 온도계2','작업장','cold'), T('room3','작업장 온도계3','작업장','cold'), T('room4','작업장 온도계4','작업장','cold'),
+  { id: 'timer1', name: '타이머1', kind: 'timer', base: '2025-09-12' }, { id: 'timer2', name: '타이머2', kind: 'timer', base: '2025-09-12' },
+];
+const KIND = { scale: '저울', thermo: '온도계', timer: '타이머' };
+const CRIT = { scale: '±1%', thermo: '±1℃', timer: '±0초' };
+const WEIGHTS = [500, 1000, 1500];
+const TH_ACT = ['판정 기준에 이탈 시 온도계 교정(또는 보정) 후 재측정하여 기준 이내로 수정', '교정(또는 보정) 불가능한 경우 온도계 교체', '교체 불가능한 경우 외부업체 의뢰'];
+function methodOf(e) {
+  if (e.kind === 'scale') return [['공인기관에서 검·교정 받은 표준분동(측정값의 낮음/측정/높은 무게를 측정할 수 있는 분동) 준비', '평평한 곳에서 각각 저울의 영점을 조정한다.', '각 표준분동을 저울에 올리고 저울의 지시값을 기록한 후 평균값을 기록한다.', '보정률을 구한다. (지시값의 평균값 ÷ 표준분동 평균값)', '보정률값이 적합이면 사용 시에 보정률 또는 편차값을 표시하여 값을 읽을 수 있도록 한다.'], ['보정 불가능한 경우 저울 교체', '교체 불가능한 경우 외부업체 의뢰']];
+  if (e.kind === 'timer') return [['한국표준과학연구원 사이트에 접속하여 표준시각프로그램(UTCk 3.1)을 다운로드한다.', '다운로드한 압축파일을 푼 후 설치 및 가동시킨다.', '프로그램과 대상 타이머를 동시에 시작하여 60초 이상 지났을 때 동시에 멈추어 프로그램과의 오차를 측정(모니터링 시간에 맞추어 멈추는 것을 권장: 모니터링 시간이 5분이면 5분 후 멈춤)'], ['보정 후 재측정', '보정 불가능한 경우 타이머 교체']];
+  const std = '공인기관에서 검·교정 받은 온도계 준비(측정 단위 0.1℃, 동일 온도범위를 측정할 수 있는 온도계)';
+  if (e.target === '탐침') return [[std, '동일한 물에 넣어 측정한다.', '검·교정 온도계와 탐침 온도계 값의 차이를 보정 값으로 표시하여 값을 읽을 수 있도록 한다.'], TH_ACT];
+  return [['감온봉(온도센서 장치)의 위치 확인: 온도가 가장 높게 측정되는 곳에 설치되어야 함', std, '검·교정 온도계의 감온봉을 냉장/냉동창고 내부의 감온봉과 나란히 부착(선이 긴 감온봉은 온도 표시기를 외부에 부착)', `10분 대기 후 검·교정 온도계로 측정한 값과 ${e.target} 온도계와 비교(막대형 감온봉은 판넬 온도계 값을 먼저 측정 후 내부로 들어가 검·교정 온도계 값을 재빨리 측정) 후 기록`, `검·교정 온도계와 ${e.target} 온도계 값의 차이를 보정 값으로 표시하여 값을 읽을 수 있도록 한다.`], TH_ACT];
+}
+function slotsOf(e) {
+  if (e.kind === 'scale') return [['weight','표준 분동'],['zero','0점'],['w500','500g 분동'],['w1000','1kg 분동'],['w1500','500g + 1kg 분동']];
+  if (e.kind === 'timer') return [['start','시작점'],['end','종료점']];
+  return [['r1','1차'],['r2','2차']];
+}
+
+// ── 표준기 (드라이브 보관 교정성적서 기준. Firebase에 저장된 값이 있으면 그 값을 사용) ──
+let STD = {
+  weight: { name: '표준분동 500g · 1kg', cert: 'KM25-3625-001, 002', date: '2025-08-04', due: '2027-08-04' },
+  thermo: { name: '표준온도계 (TPI365)', cert: 'T25-09537-001', date: '2025-09-01', due: '2026-09-01', corr_freeze: -0.8, corr_cold: -0.3 },
+  lux:    { name: '조도계 (SW-582)', cert: 'DYC2513954-001', date: '2025-09-18', due: '2026-09-18' },
+};
+const STD_OF = { scale: 'weight', thermo: 'thermo' };
+let LAST = {}, cur = null, PHOTOS = {}, loaded = false;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const r1 = n => Math.round(n * 10) / 10 || 0;
+const signed = (n, d) => (n > 0 ? '+' : '') + n.toFixed(d);
+function todayStr(d) { d = d || new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function nextYear(s) { const [y, m, d] = s.split('-').map(Number); const t = new Date(y + 1, m - 1, d); if (t.getMonth() !== m - 1) t.setDate(0); return todayStr(t); }
+function numOf(id) { const v = ($(id).value || '').trim().replace(',', '.').replace(/[−–]/g, '-'); return /^[+-]?\d+(\.\d+)?$/.test(v) ? parseFloat(v) : null; }
+
+function compressImage(file, maxSide, quality) {
+  maxSide = maxSide || 900; quality = quality || 0.62;
+  return new Promise((resolve, reject) => {
+    if (!file.type || file.type.indexOf('image/') !== 0) { reject(new Error('not an image')); return; }
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('read fail'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('decode fail'));
+      img.onload = () => {
+        let w = img.naturalWidth, h = img.naturalHeight;
+        const scale = Math.min(1, maxSide / Math.max(w, h));
+        w = Math.max(1, Math.round(w * scale)); h = Math.max(1, Math.round(h * scale));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+        let q = quality, url = c.toDataURL('image/jpeg', q);
+        while (url.length > 400 * 1024 && q > 0.35) { q -= 0.1; url = c.toDataURL('image/jpeg', q); }
+        resolve(url);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ── 현황 ──
+const lastOf = e => LAST[e.id] && LAST[e.id].date >= e.base ? LAST[e.id] : { date: e.base, result: 'ok' };
+function renderEquip() {
+  const today = todayStr(); let due = 0;
+  $('equip').innerHTML = Object.keys(KIND).map(k => `<div class="eq-group">${KIND[k]} (기준 ${CRIT[k]})</div><div class="eq-grid">${EQUIP.filter(e => e.kind === k).map(e => {
+    const l = lastOf(e), next = nextYear(l.date), bad = l.result === 'ng', over = next <= today;
+    if (over || bad) due++;
+    return `<button type="button" class="eq ${bad ? 'bad' : over ? 'due' : 'done'}${cur && cur.id === e.id ? ' on' : ''}" aria-pressed="${!!(cur && cur.id === e.id)}" onclick="pick('${e.id}')">${e.name}<small>${bad ? `부적합 (${l.date})` : over ? `예정일 지남 (${next})` : `완료 ${l.date}<br>다음 ${next}`}</small></button>`;
+  }).join('')}</div>`).join('');
+  const box = $('status');
+  if (!loaded) return;
+  box.className = 'month-status ' + (due ? 'todo' : 'done');
+  box.textContent = due ? `⚠ 검·교정이 필요한 계측기 ${due}개 / 전체 ${EQUIP.length}개` : `✔ 계측기 ${EQUIP.length}개 모두 1년 주기 안에 있습니다.`;
+}
+function renderStds() {
+  const today = todayStr();
+  $('stds').innerHTML = Object.entries(STD).map(([k, s]) => `<div class="std"><h4>${esc(s.name)} ${s.due < today ? '<span class="late">교정 예정일 지남</span>' : ''}</h4><div class="info-grid">
+    <div class="field full"><label>성적서번호</label><input id="s-${k}-cert" value="${esc(s.cert)}"></div>
+    <div class="field"><label>교정일</label><input type="date" id="s-${k}-date" value="${esc(s.date)}"></div>
+    <div class="field"><label>차기 예정일</label><input type="date" id="s-${k}-due" value="${esc(s.due)}"></div>
+    ${k === 'thermo' ? `<div class="field"><label>보정값 — 냉동·동결 (℃)</label><input inputmode="text" id="s-thermo-cf" value="${s.corr_freeze}"></div><div class="field"><label>보정값 — 냉장·상온·탐침 (℃)</label><input inputmode="text" id="s-thermo-cc" value="${s.corr_cold}"></div>` : ''}
+  </div></div>`).join('');
+  const n = Object.values(STD).filter(s => s.due < today).length;
+  $('std-sum').textContent = '표준기 · 외부 교정 정보' + (n ? ` — ⚠ 예정일 지난 기기 ${n}개` : '');
+}
+async function saveStds() {
+  const next = {};
+  for (const [k, s] of Object.entries(STD)) {
+    next[k] = { ...s, cert: $(`s-${k}-cert`).value.trim(), date: $(`s-${k}-date`).value, due: $(`s-${k}-due`).value };
+    if (!next[k].cert || !next[k].date || !next[k].due) { showToast(`${s.name}: 빈칸을 채워 주세요.`, 'error'); return; }
+    if (next[k].due <= next[k].date) { showToast(`${s.name}: 차기 예정일이 교정일보다 빠릅니다.`, 'error'); return; }
+  }
+  next.thermo.corr_freeze = numOf('s-thermo-cf'); next.thermo.corr_cold = numOf('s-thermo-cc');
+  if (next.thermo.corr_freeze === null || next.thermo.corr_cold === null) { showToast('보정값을 숫자로 입력하세요. 예) -0.3', 'error'); return; }
+  try {
+    const res = await fetch(`${FIREBASE_URL}/${META_NODE}/standards.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    STD = next; renderStds();
+    if (cur && cur.kind === 'thermo') [1, 2].forEach(i => { $('corr' + i).value = corrOf(cur); });
+    recalc(); showToast('표준기 정보를 저장했습니다. ✓', 'success');
+  } catch (e) { showToast('저장 실패 — 네트워크를 확인하세요.', 'error'); }
+}
+
+// ── 양식 ──
+const corrOf = e => STD.thermo[e.corr === 'freeze' ? 'corr_freeze' : 'corr_cold'];
+const hasInput = () => cur && ([...$('f-rows').querySelectorAll('input:not([data-auto])')].some(i => i.value) || Object.values(PHOTOS).some(l => l.length) || $('deviation').value || $('action').value);
+function pick(id) {
+  if (cur && cur.id === id) return;
+  if (hasInput() && !confirm(`${cur.name}에 입력한 내용이 저장되지 않았습니다. 다른 계측기로 넘어갈까요?`)) return;
+  cur = EQUIP.find(e => e.id === id); PHOTOS = {};
+  $('deviation').value = ''; $('action').value = '';
+  $('form').style.display = 'block';
+  $('f-title').textContent = '■ ' + cur.name; $('f-crit').textContent = '판정기준 ' + CRIT[cur.kind];
+  const [m, a] = methodOf(cur);
+  $('f-method').innerHTML = `<b>검·교정 방법</b><ol>${m.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p><b>판정기준</b> ${CRIT[cur.kind]}</p><p><b>개선조치 방법</b></p><ol>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ol>`;
+  const f = (fid, label, ph, mode, val) => `<div class="field"><label for="${fid}">${label}</label><input type="text" id="${fid}" inputmode="${mode}" placeholder="${ph}" autocomplete="off" ${val !== undefined ? `value="${val}" data-auto="1"` : ''} oninput="recalc()"></div>`;
+  $('f-rows').innerHTML =
+    cur.kind === 'scale' ? `<div class="row" id="row1"><div class="info-grid">${WEIGHTS.map(w => f('m' + w, `표준분동 ${w.toLocaleString()}g — 측정값 (g)`, '저울 지시값', 'decimal')).join('')}</div><div class="calc" id="calc1"></div></div>`
+    : cur.kind === 'thermo' ? [1, 2].map(i => `<div class="row" id="row${i}"><h3>${i}차</h3><div class="info-grid">
+        ${f('raw' + i, '표준온도계 지시값 (℃)', '예) ' + (cur.corr === 'freeze' ? '-17.7' : '4.5'), 'text')}${f('corr' + i, '보정값 (℃)', '', 'text', corrOf(cur))}
+        ${f('b' + i, `${cur.target} 온도계 값 B (℃)`, '예) ' + (cur.corr === 'freeze' ? '-18.5' : '4.6'), 'text')}</div><div class="calc" id="calc${i}"></div></div>`).join('')
+    : `<div class="row" id="row1"><div class="info-grid">${f('as', '표준 값(A) 시작점', '10:35:00', 'numeric')}${f('bs', '타이머 값(B) 시작점', '05:00', 'numeric')}${f('ae', '표준 값(A) 종료점', '10:40:00', 'numeric')}${f('be', '타이머 값(B) 종료점', '00:00', 'numeric')}</div><div style="font-size:12px;color:#666;margin-top:8px;">숫자만 입력해도 됩니다. 103500 → 10:35:00, 0500 → 05:00</div><div class="calc" id="calc1"></div></div>`;
+  $('f-photos').innerHTML = slotsOf(cur).map(([k, l]) => `<div class="slot"><b>${l}</b><label class="btn-photo">📷 사진<input type="file" accept="image/*" multiple style="position:absolute;width:1px;height:1px;opacity:0;" onchange="addPhotos(this,'${k}')"></label><span class="thumbs" id="th-${k}"><span class="photo-none">없음</span></span></div>`).join('');
+  renderEquip(); recalc();
+  $('form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// 103500 → [시,분,초] 합계 초. parts=3(시:분:초) / 2(분:초)
+function secOf(id, parts) {
+  const v = ($(id).value || '').trim(); let a;
+  if (/^\d+$/.test(v)) { if (v.length !== parts * 2) return null; a = v.match(/\d\d/g); }
+  else { a = v.split(':'); if (a.length !== parts || !a.every(x => /^\d{1,2}$/.test(x))) return null; }
+  a = a.map(Number);
+  if (a[parts - 1] > 59 || (parts === 3 && (a[0] > 23 || a[1] > 59))) return null;
+  return a.reduce((s, n) => s * 60 + n, 0);
+}
+const hms = (s, p) => (p === 3 ? [s / 3600, s / 60 % 60, s % 60] : [s / 60, s % 60]).map(n => String(Math.floor(n)).padStart(2, '0')).join(':');
+
+// 결과 계산 — null이면 입력이 덜 된 상태
+function compute() {
+  if (cur.kind === 'scale') {
+    const v = WEIGHTS.map(w => numOf('m' + w));
+    if (v.some(x => x === null)) return null;
+    const avg = v.reduce((a, b) => a + b, 0) / 3, dev = Math.round((avg / 1000 - 1) * 10000) / 100 || 0;
+    return { result: Math.abs(dev) <= 1 ? 'ok' : 'ng', scale: { points: WEIGHTS.map((w, i) => ({ std: w, measured: v[i] })), avg_std: 1000, avg_measured: Math.round(avg * 100) / 100, dev_pct: dev } };
+  }
+  if (cur.kind === 'thermo') {
+    const rounds = [1, 2].map(i => thRound(i));
+    if (rounds.some(x => !x)) return null;
+    return { result: rounds.every(x => x.result === 'ok') ? 'ok' : 'ng', rounds };
+  }
+  const as = secOf('as', 3), ae = secOf('ae', 3), bs = secOf('bs', 2), be = secOf('be', 2);
+  if ([as, ae, bs, be].some(x => x === null)) return null;
+  const el = (ae - as + 86400) % 86400, err = el - Math.abs(be - bs);
+  return { result: err === 0 && el >= 60 ? 'ok' : 'ng', short: el < 60, timer: { std_start: hms(as, 3), std_end: hms(ae, 3), timer_start: hms(bs, 2), timer_end: hms(be, 2), std_sec: el, timer_sec: Math.abs(be - bs), err } };
+}
+function thRound(i) {
+  const raw = numOf('raw' + i), corr = numOf('corr' + i), b = numOf('b' + i);
+  if (raw === null || corr === null || b === null) return null;
+  const a = r1(raw + corr), err = r1(a - b);
+  return { label: i + '차', raw, corr, a, b, err, result: Math.abs(err) <= 1 ? 'ok' : 'ng' };
+}
+function recalc() {
+  if (!cur) return;
+  const c = compute(); let note = '';
+  const set = (i, html, cls) => { $('calc' + i).innerHTML = html; $('row' + i).className = 'row ' + (cls || ''); };
+  if (cur.kind === 'scale') {
+    set(1, c ? `평균 ${c.scale.avg_measured.toLocaleString()}g ÷ 1,000g → 보정률 <b>${signed(c.scale.dev_pct, 2)}%</b>` : '측정값 3개를 입력하면 보정률이 계산됩니다.', c && c.result);
+    const over = c ? c.scale.points.filter(p => Math.abs(p.measured / p.std - 1) > 0.01 + 1e-9) : [];
+    if (c && c.result === 'ok' && over.length) note = `평균은 기준 이내지만 ${over.map(p => p.std.toLocaleString() + 'g').join(', ')} 측정값이 ±1%를 벗어납니다. 다시 측정해 확인하세요.`;
+  } else if (cur.kind === 'thermo') {
+    [1, 2].forEach(i => { const x = thRound(i); set(i, x ? `A = ${x.raw} ${x.corr < 0 ? '−' : '+'} ${Math.abs(x.corr)} = <b>${x.a.toFixed(1)}℃</b><br>오차(A−B) <b>${signed(x.err, 1)}℃</b> · ${x.result === 'ok' ? '적합' : '부적합'}` : '지시값과 온도계 값을 입력하면 오차가 계산됩니다.', x && x.result); });
+  } else {
+    set(1, c ? `표준 ${c.timer.std_sec}초 · 타이머 ${c.timer.timer_sec}초 → 오차 <b>${signed(c.timer.err, 0)}초</b>` : '시작점과 종료점을 입력하면 오차가 계산됩니다.', c && !c.short && c.result);
+    if (c && c.short) note = '측정 시간이 60초보다 짧습니다. 60초 이상 측정하세요.';
+  }
+  const r = c && !c.short ? c.result : null;
+  $('result').className = 'result ' + (r || ''); $('result').textContent = r === 'ok' ? '합 격' : r === 'ng' ? '불 합 격' : '미입력';
+  $('f-note').innerHTML = note ? `<div class="warn">⚠ ${note}</div>` : '';
+  const s = STD[STD_OF[cur.kind]], d = $('date').value;
+  $('std-warn').innerHTML = s ? (d && d > s.due ? `<div class="warn">⚠ ${esc(s.name)}의 교정 예정일(${s.due})이 검·교정 일자보다 앞섭니다. 표준기를 먼저 재교정하고, 새 성적서가 있으면 위 '표준기 정보'를 고쳐 주세요.</div>` : `<div class="method">사용 표준기: ${esc(s.name)} · 성적서 ${esc(s.cert)} · 차기 예정일 ${esc(s.due)}</div>`) : '';
+}
+
+// ── 사진 ──
+async function addPhotos(input, k) {
+  const files = Array.from(input.files || []), owner = cur.id; input.value = '';
+  const list = PHOTOS[k] = PHOTOS[k] || [];
+  for (const f of files) {
+    if (list.length >= 2) { showToast('칸마다 최대 2장입니다.', 'error'); break; }
+    try { const u = await compressImage(f); if (cur.id !== owner) return; list.push(u); } catch (e) { showToast('이미지를 불러오지 못했습니다.', 'error'); }
+  }
+  renderThumbs(k);
+}
+function removePhoto(k, i) { PHOTOS[k].splice(i, 1); renderThumbs(k); }
+function renderThumbs(k) { const l = PHOTOS[k] || []; $('th-' + k).innerHTML = l.length ? l.map((s, i) => `<span class="thumb"><img src="${s}" alt="사진 ${i + 1}"><button type="button" onclick="removePhoto('${k}',${i})" aria-label="사진 삭제">✕</button></span>`).join('') : '<span class="photo-none">없음</span>'; }
+function toggleLate() { $('late-note-wrap').style.display = $('late_entry').checked ? 'block' : 'none'; }
+
+// ── 저장 ──
+async function saveRecord() {
+  const err = m => showToast(m, 'error');
+  const date = $('date').value, inspector = $('inspector').value, late = $('late_entry').checked, lateNote = $('late_note').value.trim();
+  if (!date) return err('검·교정 일자를 입력하세요.');
+  if (date > todayStr()) return err('검·교정 일자가 오늘 이후입니다.');
+  if (!inspector) return err('작성자를 선택하세요.');
+  const c = compute();
+  if (!c) return err('측정값을 모두 입력하세요.');
+  if (c.short) return err('타이머는 60초 이상 측정해야 합니다.');
+  const deviation = $('deviation').value.trim(), action = $('action').value.trim();
+  if (c.result === 'ng' && (!deviation || !action)) return err('불합격입니다. 이탈 내용과 개선조치를 입력하세요.');
+  if (late && !lateNote) return err('사후입력 근거를 입력하세요.');
+  const s = STD[STD_OF[cur.kind]], ask = [];
+  if (LAST[cur.id] && LAST[cur.id].date.slice(0, 4) === date.slice(0, 4)) ask.push(`${date.slice(0, 4)}년 ${cur.name} 기록이 이미 있습니다 (${LAST[cur.id].date}).`);
+  if (s && date > s.due) ask.push(`${s.name}의 교정 예정일(${s.due})이 지났습니다.`);
+  const noPhoto = slotsOf(cur).filter(([k]) => !(PHOTOS[k] || []).length).map(x => x[1]);
+  if (noPhoto.length) ask.push(`사진 없음: ${noPhoto.join(', ')}`);
+  if (ask.length && !confirm(ask.join('\n') + '\n\n그대로 저장할까요?')) return;
+
+  const e = cur, photos = {}; Object.entries(PHOTOS).forEach(([k, l]) => { if (l.length) photos[k] = l; });
+  const meta = { date, inspector, confirmer: $('confirmer').value, period: 'annual', kind_label: e.name, created_at: Date.now(), reviewed: false, reviewed_at: null };
+  if (late) Object.assign(meta, { late_entry: true, late_entered_on: todayStr(), late_note: lateNote });
+  const [method, corrective] = methodOf(e);
+  const payload = { meta, equip_id: e.id, equip_name: e.name, kind: e.kind, target: e.target || null, criterion: CRIT[e.kind], method, corrective,
+    standard: s ? { name: s.name, cert: s.cert, date: s.date, due: s.due, overdue: date > s.due } : null,
+    scale: c.scale || null, rounds: c.rounds || null, timer: c.timer || null, result: c.result, deviation, action, photos, next_due: nextYear(date), has_alert: c.result === 'ng' };
+  const btn = $('btn-save'); btn.disabled = true; btn.textContent = '저장 중...';
+  try {
+    const [y, m] = date.split('-');
+    const res = await fetch(`${FIREBASE_URL}/${DB_NODE}/${y}/${m}.json`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    if (!LAST[e.id] || LAST[e.id].date <= date) {
+      LAST[e.id] = { date, result: c.result };
+      await fetch(`${FIREBASE_URL}/${META_NODE}/last/${e.id}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(LAST[e.id]) }).catch(() => {});
+    }
+    cur = null; PHOTOS = {}; $('form').style.display = 'none'; renderEquip();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    showToast(`${e.name} 저장 완료 ✓ ${c.result === 'ok' ? '합격' : '불합격'} — 다음 계측기를 선택하세요.`, 'success');
+  } catch (ex) { console.error(ex); err('저장 실패 — 네트워크를 확인하세요.'); }
+  finally { btn.disabled = false; btn.textContent = '저 장 하 기'; }
+}
+function showToast(msg, type) { const t = $('toast'); t.textContent = msg; t.className = `toast show ${type || ''}`; clearTimeout(showToast.t); showToast.t = setTimeout(() => { t.className = 'toast'; }, 3500); }
+
+(async function init() {
+  const q = new URLSearchParams(location.search).get('date');
+  $('date').value = /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : todayStr();
+  renderEquip(); renderStds();
+  try {
+    const res = await fetch(`${FIREBASE_URL}/${META_NODE}.json`); if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = await res.json() || {}; LAST = d.last || {};
+    Object.keys(STD).forEach(k => { if (d.standards && d.standards[k]) STD[k] = { ...STD[k], ...d.standards[k] }; });
+    loaded = true; renderEquip(); renderStds(); recalc();
+  } catch (e) { $('status').textContent = '현황을 불러오지 못했습니다 — 인터넷 연결을 확인하세요.'; }
+})();
+</script>
+</body>
+</html>
