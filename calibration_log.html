@@ -124,12 +124,51 @@
     .btn-sub { width: 100%; padding: 12px; background: #fff; color: #1a3a5c; border: 1.5px solid #1a3a5c; border-radius: 8px; font-size: 14px; font-weight: bold; cursor: pointer; font-family: inherit; }
     .field input, .field select, .field textarea { min-width: 0; }
     .field textarea { min-height: 60px; resize: vertical; }
+    /* 첫 장: 검·교정 대상 목록 */
+    .tl-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .tl-top h2 { font-size: 16px; color: #1a3a5c; }
+    .tl-top small { display: block; font-size: 11.5px; font-weight: normal; color: #666; margin-top: 2px; }
+    .btn-print { flex: 0 0 auto; padding: 9px 14px; background: #1a3a5c; color: #fff; border: 0; border-radius: 8px; font: bold 13px inherit; font-family: inherit; cursor: pointer; }
+    .tl { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .tl th, .tl td { border: 1px solid #cfd8e3; padding: 6px 4px; text-align: center; line-height: 1.3; word-break: keep-all; }
+    .tl thead th { background: #1a3a5c; color: #fff; border-color: #1a3a5c; }
+    .tl tbody th { background: #eef3f8; color: #1a3a5c; width: 58px; }
+    .tl tr.g0 > * { border-top: 2px solid #1a3a5c; }
+    .tl td.nm { text-align: left; padding-left: 8px; font-weight: bold; }
+    .tl td.nx { font-weight: bold; color: #1a3a5c; }
+    .tl td.over { color: #c62828; }
+    .tl .nolog { display: block; font-size: 10.5px; font-weight: normal; color: #b45309; }
+    .tl-notes { margin-top: 12px; font-size: 12px; line-height: 1.6; color: #333; }
+    .tl-notes p { margin-bottom: 6px; } .tl-notes ul { padding-left: 18px; margin-bottom: 6px; } .tl-notes a { color: #2e5f8a; word-break: break-all; } .tl-notes .red { color: #c62828; }
+    @media screen and (max-width: 560px) { .tl { font-size: 11.5px; } .tl thead th:first-child, .tl tbody th { display: none; } .tl th, .tl td { padding: 6px 2px; } .tl td.nm { padding-left: 5px; } .tl td:nth-of-type(n+2) { white-space: nowrap; } .tl .nolog { font-size: 9.5px; } }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm 14mm; }
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { background: #fff; } .container { max-width: none; padding: 0; }
+      .container > *:not(#target-list), .toast, .btn-print, .tl .nolog { display: none !important; }
+      #target-list { box-shadow: none; padding: 0; margin: 0; }
+      .tl-top { justify-content: center; text-align: center; margin-bottom: 5mm; } .tl-top h2 { font-size: 20pt; } .tl-top small { font-size: 10pt; }
+      .tl { font-size: 10pt; } .tl th, .tl td { padding: 0.95mm 1.5mm; } .tl tbody th { width: 24mm; } .tl td.nm { padding-left: 4mm; }
+      .tl-notes { font-size: 9pt; margin-top: 3mm; line-height: 1.4; } .tl-notes p, .tl-notes ul { margin-bottom: 1mm; }
+    }
     button:focus-visible, .btn-photo:focus-within, summary:focus-visible { outline: 3px solid #2e5f8a; outline-offset: 2px; }
   </style>
 </head>
 <body>
 <div class="container">
   <div class="page-header"><h1>자체 검·교정 일지</h1><p>㈜위드프레쉬 · 계측기별 연 1회</p></div>
+  <section class="card" id="target-list">
+    <div class="tl-top"><h2>우리 회사 검·교정 대상<small id="tl-sub"></small></h2><button type="button" class="btn-print" onclick="window.print()">인쇄 (A4)</button></div>
+    <table class="tl"><thead><tr><th>구분</th><th>대상</th><th>모델명</th><th>공인기관<br>검교정일자</th><th>자체<br>검교정일자</th><th>차기<br>검교정일자</th></tr></thead><tbody id="tl-body"></tbody></table>
+    <div class="tl-notes">
+      <p><b>※ 공인기관 검교정 의뢰 시</b> 한국인정기구 코라스에서 지역별 검교정 업체 검색 가능<br><a href="https://www.knab.go.kr/usr/inf/srh/InfoCrrcInsttSearchList.do" target="_blank" rel="noopener">https://www.knab.go.kr/usr/inf/srh/InfoCrrcInsttSearchList.do</a></p>
+      <p><b>※ 자체 검교정 허용오차 기준</b></p>
+      <ul><li>자체 검교정 허용오차는 별도의 기준은 없으나, 「중소기업 HACCP 적용 지침서」를 참고하면 저울은 ±1%, 온도계는 ±1℃로 설정되어 있음</li>
+      <li>저울의 ±2%나 온도계의 ±2℃를 검교정 오차범위로 설정할 경우 편차의 크기가 4%(℃)로 그 적합성 유무를 확인할 필요가 있으며, 보정하여 사용하는 것을 권고함</li></ul>
+      <p class="red">※ 금속검출기의 경우 연 1회 실시하는 유효성평가로 검·교정을 갈음하고, 고장 등의 발생 시 제작업체 등을 통한 점검 실시</p>
+    </div>
+  </section>
+
   <div class="month-status wait" id="status">검·교정 현황 확인 중…</div>
 
   <div class="card"><div class="section-title">■ 계측기 선택 <span class="section-sub">누르면 양식이 열립니다</span></div><div id="equip"></div></div>
@@ -184,6 +223,25 @@ const EQUIP = [
   T('room1','작업장 온도계1','작업장','cold'), T('room2','작업장 온도계2','작업장','cold'), T('room3','작업장 온도계3','작업장','cold'), T('room4','작업장 온도계4','작업장','cold'),
   { id: 'timer1', name: '타이머1', kind: 'timer', base: '2025-09-12' }, { id: 'timer2', name: '타이머2', kind: 'timer', base: '2025-09-12' },
 ];
+// ── 첫 장: 검·교정 대상 목록. self/ext = 2026년 검·교정 대상표 기준일.
+//    id가 있으면 일지에 저장된 날짜, std가 있으면 아래 '표준기 정보'의 날짜를 우선 표시 ──
+const TARGETS = [
+  ['금속검출기', [{ n: '금속검출기', m: 'NMD580', self: '2026-07-02' }]],
+  ['저울', [['저울 1 (대용량)','DW-150'],['저울 2','SW-1S'],['저울 3','SW-1S'],['저울 4','WP-5000'],['저울 5','WP-5000'],['저울 6','WP-5000'],['저울 7','WP-5000']].map(([n, m], i) => ({ n, m, id: 'scale' + (i + 1), self: '2026-07-14' }))],
+  ['온도계', [['냉장고 판넬온도계','','sauce'],['제1냉동고 판넬온도계','','freezer1'],['제2냉동고 판넬온도계','','freezer2'],['동결고 판넬온도계','','freezing'],['탐침온도계','SDT-8A','probe'],['작업장 온도계 1','HTC-1','room1'],['작업장 온도계 2',' ','room2'],['작업장 온도계 3',' ','room3'],['작업장 온도계 4',' ','room4']].map(([n, m, id]) => ({ n, m, id, self: '2026-09-11' }))],
+  ['타이머', [{ n: '타이머 1', id: 'timer1', self: '2026-09-11' }, { n: '타이머 2', id: 'timer2', self: '2026-09-11' }]],
+  ['공인기관<br>교정', [{ n: '조도계', m: 'SW-582', ext: '2026-10-01', next: '2027-10-01' }, { n: '표준온도계', m: 'TPI-365', std: 'thermo', ext: '2026-09-28', next: '2027-09-28' }, { n: '적외선온도계', m: 'TPI-381', ext: '2026-04-27', next: '2027-04-27' },
+    { n: '분동 (500g)', m: 'M1', std: 'weight', ext: '2025-08-04', next: '2027-08-04' }, { n: '분동 (1kg)', m: 'M2', std: 'weight', ext: '2025-08-04', next: '2027-08-04' }, { n: '디지털 압력계', m: '2MPa', ext: '2026-09-22', next: '2027-09-22' }]],
+];
+function renderTargets() {
+  const today = todayStr(), f = d => d ? d.slice(2).replace(/-/g, '.') : '';
+  $('tl-sub').textContent = `㈜위드프레쉬 · ${today.replace(/-/g, '.')} 기준`;
+  $('tl-body').innerHTML = TARGETS.map(([g, rows]) => rows.map((r, i) => {
+    const log = r.id && LAST[r.id], s = r.std && loaded && STD[r.std].date >= r.ext ? STD[r.std] : null;
+    const self = log && log.date.slice(0, 4) >= '2026' ? log.date : r.self, ext = s ? s.date : r.ext, next = s ? s.due : r.next || nextYear(self);
+    return `<tr class="${i ? '' : 'g0'}">${i ? '' : `<th rowspan="${rows.length}">${g}</th>`}<td class="nm">${r.n}</td><td>${r.m || '-'}</td><td>${f(ext)}</td><td>${f(self)}${loaded && r.id && !(log && log.date.slice(0, 4) >= '2026') ? '<span class="nolog">일지 미입력</span>' : ''}</td><td class="nx${next < today ? ' over' : ''}">${f(next)}</td></tr>`;
+  }).join('')).join('');
+}
 const KIND = { scale: '저울', thermo: '온도계', timer: '타이머' };
 const CRIT = { scale: '±1%', thermo: '±1℃', timer: '±0초' };
 const WEIGHTS = [500, 1000, 1500];
@@ -246,6 +304,7 @@ function compressImage(file, maxSide, quality) {
 // ── 현황 ──
 const lastOf = e => LAST[e.id] && LAST[e.id].date >= e.base ? LAST[e.id] : { date: e.base, result: 'ok' };
 function renderEquip() {
+  renderTargets();
   const today = todayStr(); let due = 0;
   $('equip').innerHTML = Object.keys(KIND).map(k => `<div class="eq-group">${KIND[k]} (기준 ${CRIT[k]})</div><div class="eq-grid">${EQUIP.filter(e => e.kind === k).map(e => {
     const l = lastOf(e), next = nextYear(l.date), bad = l.result === 'ng', over = next <= today;
@@ -280,7 +339,7 @@ async function saveStds() {
   try {
     const res = await fetch(`${FIREBASE_URL}/${META_NODE}/standards.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next) });
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    STD = next; renderStds();
+    STD = next; renderStds(); renderTargets();
     if (cur && cur.kind === 'thermo') [1, 2].forEach(i => { $('corr' + i).value = corrOf(cur); });
     recalc(); showToast('표준기 정보를 저장했습니다. ✓', 'success');
   } catch (e) { showToast('저장 실패 — 네트워크를 확인하세요.', 'error'); }
