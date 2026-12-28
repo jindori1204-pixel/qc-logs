@@ -1579,7 +1579,7 @@ function renderProcessModal(r) {
     return `<tr>${cells}</tr>`;
   }).join('');
 
-  const note = r.note ? `<div class="notes-box"><div class="lbl">비고</div>${r.note}</div>` : '';
+  const note = procNoteBox(r);
   const conf = r.confirm_note ? `<div class="notes-box"><div class="lbl">확인 (특이사항·개선조치)</div>${r.confirm_note}</div>` : '';
 
   const lateBox = r.meta.late_entry ? `<div class="notes-box" style="background:#fff8e1;color:#6d5600;"><b>사후 전산입력</b> — ${r.meta.date} 일지를 ${r.meta.late_entered_on || ''}에 입력 (근거: 비고 참조)</div>` : '';
@@ -1662,6 +1662,56 @@ async function saveNt1() {
   } catch (e) { alert(netErrorMsg(e)); }
 }
 
+// ── 비고 수정 (2026-12-28) — 원래 내용·수정일시·사유를 corrections 에 남기고, 결재된 일지는 다시 결재 대기로 ──
+function procEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function procCorrList(r) { return Array.isArray(r.corrections) ? r.corrections.filter(Boolean) : Object.values(r.corrections || {}); }
+function procNoteBox(r) {
+  const hist = procCorrList(r).filter(c => c.field === 'note');
+  return `<div class="notes-box"><div class="lbl">비고
+      <button type="button" id="note-edit-btn" onclick="toggleNoteEdit(true)" style="margin-left:8px;padding:4px 12px;border:1px solid #1a3a5c;border-radius:5px;background:#fff;color:#1a3a5c;font-size:12px;font-weight:bold;cursor:pointer;">✏️ 비고 수정</button></div>
+    <div id="note-view" style="white-space:pre-line;">${r.note ? procEsc(r.note) : '—'}</div>
+    <div id="note-edit" style="display:none;margin-top:6px;">
+      <textarea id="note-new" rows="4" style="width:100%;box-sizing:border-box;padding:8px;border:1.5px solid #ddd;border-radius:6px;font-family:inherit;font-size:14px;">${procEsc(r.note)}</textarea>
+      <input type="text" id="note-reason" placeholder="수정 사유 (필수)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1.5px solid #ddd;border-radius:6px;font-family:inherit;font-size:14px;">
+      <div style="font-size:11px;color:#8d6e00;margin-top:6px;">저장하면 원래 내용과 수정 사유가 이력으로 남습니다. 결재된 일지는 다시 결재 대기로 바뀝니다.</div>
+      <button type="button" id="note-save-btn" onclick="saveProcNote()" style="margin-top:8px;padding:8px 16px;border:none;border-radius:6px;background:#1a3a5c;color:#fff;font-weight:bold;cursor:pointer;">저장</button>
+      <button type="button" onclick="toggleNoteEdit(false)" style="margin-top:8px;margin-left:6px;padding:8px 16px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;">취소</button>
+    </div>
+    ${hist.length ? `<details style="margin-top:8px;font-size:11.5px;color:#777;"><summary style="cursor:pointer;">비고 수정 이력 ${hist.length}건</summary>${hist.map(c =>
+      `<div style="margin-top:4px;">${c.at ? new Date(c.at).toLocaleString('ko-KR') : c.on} · ${procEsc(c.by)} · 사유: ${procEsc(c.reason)}<br>"${procEsc(c.from) || '(없음)'}" → "${procEsc(c.to)}"</div>`).join('')}</details>` : ''}
+  </div>`;
+}
+function toggleNoteEdit(on) {
+  document.getElementById('note-edit').style.display = on ? '' : 'none';
+  document.getElementById('note-view').style.display = on ? 'none' : '';
+  document.getElementById('note-edit-btn').style.display = on ? 'none' : '';
+  if (on) document.getElementById('note-new').focus();
+  else { const r = currentRecords[selectedId]; document.getElementById('note-new').value = r && r.note || ''; }
+}
+async function saveProcNote() {
+  const id = selectedId, r = currentRecords[id]; if (!r) return;
+  const text = document.getElementById('note-new').value.trim();
+  const reason = document.getElementById('note-reason').value.trim();
+  if (text === (r.note || '')) { alert('바뀐 내용이 없습니다.'); return; }
+  if (r.meta.late_entry && !text) { alert('사후입력 일지는 비고에 입력 근거가 있어야 합니다.'); return; }
+  if (!reason) { alert('수정 사유를 입력하세요.'); document.getElementById('note-reason').focus(); return; }
+  const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const corr = { at: now.getTime(), on: today, by: '전혜진 계장', field: 'note', from: r.note || '', to: text, reason,
+    prev_reviewed: !!r.meta.reviewed, prev_reviewed_at: r.meta.reviewed_at || null };
+  const list = procCorrList(r).concat(corr);
+  const btn = document.getElementById('note-save-btn'); btn.disabled = true;
+  try {
+    const res = await fetch(`${FIREBASE_URL}/${r._path}/${id}.json`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note: text, corrections: list, 'meta/reviewed': false, 'meta/reviewed_at': null, 'meta/corrected_on': today }) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    r.note = text; r.corrections = list;
+    r.meta = Object.assign({}, r.meta, { reviewed: false, reviewed_at: null, corrected_on: today });
+    renderList(currentRecords);
+    openModal(id);
+    alert('비고를 저장했습니다.' + (corr.prev_reviewed ? ' 이 일지는 다시 결재 대기 상태입니다.' : ''));
+  } catch (e) { btn.disabled = false; alert(netErrorMsg(e)); }
+}
+
 function printProcess(r) {
   const checks = r.checks || {};
   const ids = procVisibleIds(r);
@@ -1694,7 +1744,7 @@ function printProcess(r) {
       <tbody>${rows}</tbody></table>
     <p style="font-size:8pt;">※ 적합(양호) 적 · 부적합(불량) 부 · 해당사항 무 −</p>
     ${photoStripPrint(procStampList(r), '날인확인 (현물직인)')}
-    ${r.note ? `<div class="p-section">■ 비고</div><p>${r.note}</p>` : ''}
+    ${r.note ? `<div class="p-section">■ 비고</div><p style="white-space:pre-line;">${procEsc(r.note)}</p>` : ''}
     ${r.confirm_note ? `<div class="p-section">■ 확인</div><p>${r.confirm_note}</p>` : ''}`);
 }
 
