@@ -267,6 +267,7 @@
       @page { size: A4; margin: 12mm 14mm; }
       html, body { height: auto !important; }
       body * { visibility: hidden; }
+      body > *:not(#print-area) { display: none !important; }   /* 화면 목록 길이만큼 빈 페이지가 더 인쇄되던 문제 방지 */
       #print-area, #print-area * { visibility: visible; }
       /* position:fixed 는 뷰포트 1페이지 높이로만 렌더링되어 내용이 길면 잘려나감 —
          absolute + 문서 흐름 기준으로 배치해야 여러 페이지에 걸쳐 정상 출력됨 */
@@ -1994,6 +1995,49 @@ function renderMfModal(r) {
     ${note}${alert}`;
 }
 
+// ── 검품기준서 WF-QC-104 상세 (인쇄 2쪽) — 원본 '검품기준서_MF_산지직송_제품.docx' 5·6·4-2·7·8항 (2026-12-28) ──
+// 품온은 일지에 저장된 기준(mfTempStd)을 따름: 2026.12.28 검품일자부터 0~5℃
+const MF_STD_COMMON = [
+  ['품온', null, '탐침온도계 또는 표면온도계로 측정', '치명'],
+  ['선도', '이취(암모니아취·부패취) 없음, 점질물 없음, 고유의 색택·탄력', '샘플 육안·후각·촉감 확인', '치명'],
+  ['세척 상태', '펄·모래·오물 잔존 없음, 부착물(따개비·족사·해조류) 과다 없음', '육안 확인', '중'],
+  ['중량', '표시중량 이상 (유통 중 수분 감소를 고려하여 계량)', '검·교정된 저울로 개별 계량 (물기 제거 후, 포장재 제외)', '중'],
+  ['포장', '포장재 파손·누수 없음, 아이스팩 투입 (활 제품은 아이스팩이 직접 닿지 않게 배치)', '육안 확인', '중'],
+  ['표시사항', '제품명, 식품유형, 내용량, 원재료명·원산지, 제조일자/소비기한, 보관방법, 업소명·소재지, 알레르기 유발물질(해당 시), 쿠팡 SKU 바코드 라벨, "0~10℃ 냉장보관" · 해동 제품은 "해동품", "재냉동 금지" 표시', '라벨과 작업지시서·로트 대조', '치명 (알레르기·소비기한·해동 표시 오류) / 중 (그 외)'],
+  ['이물', '머리카락·비닐·끈·나무·그물·스티로폼 조각 등 이물 일체 없음', '육안 확인', '치명'],
+];
+const MF_STD_ITEM = [
+  { re: /홍합|대합|바지락|뿔소라|가리비/, name: '[A] 활·생물 패류', list: ['폐사 개체 혼입 없음 — 벌어져 두드려도 닫히지 않는 개체, 악취 개체 제거 (치명)', '패각 깨짐·파손 개체 제거 (중)', '홍합 족사 정리, 펄·모래 해감 상태 (중)', '뿔소라: 뚜껑(딱지) 반응 있음, 껍데기 파손 없음 (중)'] },
+  { re: /생굴/, name: '[A] 통영 생굴', list: ['"가열하여 섭취하는 식품"(가열조리용) 표시 확인 (치명)', '패각 파편 혼입 없음 (치명)', '이취·드립 혼탁 없음, 유백색 고유 색택 (치명/중)'] },
+  { re: /멍게/, name: '[A] 생물 돌멍게', list: ['껍질 터짐·내용물 유출 없음 (중)', '이취 없음, 탄력 있음 (치명)'] },
+  { re: /새우|꽃게/, name: '[A] 활새우·보리새우·생물 꽃게', list: ['활새우: 활력 있음, 흑변 없음, 폐사 개체 혼입 없음 (치명/중)', '꽃게: 선도 양호, 다리 탈락 개체당 2개 이하 (경), 3개 이상 (중)', '꽃게: 살이 빈 "물게" 혼입 최소화 (경)'] },
+  { re: /오징어/, name: '[B] 손질 오징어·갑오징어 (생물·해동)', list: ['내장·먹물·갑(뼈) 잔존 없음 (중)', '해동 제품은 "해동품" 표시 확인, 생물 제품과 라벨 혼용 없음 (치명)', '몸통 찢어짐·변색 없음 (경)'] },
+  { re: /고등어|황돔|백조기/, name: '[B] 손질 생선 (고등어·황돔·백조기)', list: ['내장·아가미·비늘·지느러미 잔존 없음 (중)', '복강 안 핏덩이·검은 막 제거 상태 (중)', '토막 크기 균일, 뼈 부스러기 없음 (경)', '선도: 눈 맑음, 육질 탄력, 복부 터짐 없음 (치명/중)', '고등어는 히스타민 관리 대상이므로 품온 기준을 엄격히 확인 (치명)'] },
+];
+function mfStdPrint(r) {
+  const isNew = /0~5℃/.test(mfTempStd(r));
+  const temp = isNew ? '출고 전 보관온도·제품 품온 0~5℃, 원료 입고 품온 0~5℃ (2026.12.28 강화) · 배송온도 0~10℃ · 활패류·활새우는 얼지 않도록 관리'
+                     : '0~10℃ (권장 0~5℃) · 활패류·활새우는 얼지 않도록 관리';
+  const names = mfItems(r).map(it => it.name || '');
+  const sel = MF_STD_ITEM.filter(g => names.some(x => g.re.test(x)));
+  const c = t => `<td style="text-align:center;">${t}</td>`;
+  return `<div class="p-section" style="page-break-before:always;break-before:page;">■ 검품기준 상세 (${r.standard || 'WF-QC-104'} 검품기준서 — MF 산지직송 제품)</div>
+    <div style="font-size:8.5pt;font-weight:bold;margin:0 0 1mm;">1. 공통 검품 항목 및 판정기준</div>
+    <table class="p-table p-tight" style="font-size:8pt;margin-bottom:3mm;"><thead><tr><th style="width:12%;">검품 항목</th><th>판정기준</th><th style="width:23%;">검품 방법</th><th style="width:17%;">부적합 시 등급</th></tr></thead>
+      <tbody>${MF_STD_COMMON.map(x => `<tr>${c(`<b>${x[0]}</b>`)}<td>${x[1] || temp}</td><td>${x[2]}</td>${c(x[3])}</tr>`).join('')}</tbody></table>
+    ${sel.length ? `<div style="font-size:8.5pt;font-weight:bold;margin:0 0 1mm;">2. 품목별 세부 기준 (이 일지의 검품 품목 해당분)</div>
+    <table class="p-table p-tight" style="font-size:8pt;margin-bottom:3mm;"><tbody>${sel.map(g => `<tr><td style="width:24%;text-align:center;"><b>${g.name}</b></td><td>${g.list.map(x => '• ' + x).join('<br>')}</td></tr>`).join('')}</tbody></table>` : ''}
+    <div style="font-size:8.5pt;font-weight:bold;margin:0 0 1mm;">${sel.length ? 3 : 2}. 샘플링 기준 (출고 수량, 포장 단위)</div>
+    <table class="p-table p-tight" style="font-size:8pt;margin-bottom:3mm;"><tbody><tr>${['50개 이하 → 3개', '51~150개 → 5개', '151~500개 → 8개', '501개 이상 → 13개'].map(c).join('')}</tr></tbody></table>
+    <div style="font-size:8.5pt;font-weight:bold;margin:0 0 1mm;">${sel.length ? 4 : 3}. 결함 등급 및 로트 판정</div>
+    <table class="p-table p-tight" style="font-size:8pt;margin-bottom:3mm;"><thead><tr><th style="width:12%;">등급</th><th>정의 및 예시</th><th style="width:36%;">로트 판정</th></tr></thead><tbody>
+      <tr>${c('<b>치명</b>')}<td>식품안전에 직접 위해가 되거나 법적 위반이 되는 결함 — 폐사 개체, 이취·부패, 품온 기준 이탈, 이물·패각 파편, 생굴 가열조리용·해동품 표시 누락, 알레르기·소비기한 표시 오류</td><td>1개라도 발견 시 로트 전체 출고 보류 → 품질관리 책임자가 전수선별·폐기 여부 판정</td></tr>
+      <tr>${c('<b>중</b>')}<td>품질 저하·소비자 클레임으로 이어지는 결함 — 중량 미달, 손질 불량, 패각 파손, 펄·모래 잔존, 포장 누수, 아이스팩 직접 접촉</td><td>샘플 중 1개 발견 시 샘플 수 2배로 추가 검품 → 추가 검품에서도 발견 시 로트 전수 재선별</td></tr>
+      <tr>${c('<b>경</b>')}<td>상품성에 경미한 영향 — 꽃게 다리 1~2개 탈락, 토막 크기 편차, 부착물 경미 잔존, 외박스 경미한 오염</td><td>기록 후 출고 가능, 동일 결함 2개 이상 시 해당 공정 담당자에게 통보</td></tr></tbody></table>
+    <div style="font-size:8.5pt;font-weight:bold;margin:0 0 1mm;">${sel.length ? 5 : 4}. 부적합품 처리</div>
+    <p style="font-size:8pt;line-height:1.5;margin:0;">즉시 출고 보류 → "부적합품" 표식 부착 후 지정 구역 격리 → 품질관리(HACCP) 책임자에게 즉시 보고 → 등급에 따라 재선별·재작업 또는 폐기 결정 → 재작업 제품은 같은 기준으로 재검품해 적합할 때만 출고 → 원인 분석·개선조치 결과 기록</p>`;
+}
+
 function printMf(r) {
   const list = mfItems(r);
   const rows = list.map((it, i) => {
@@ -2007,7 +2051,7 @@ function printMf(r) {
   const ngRows = list.filter(it => it.ng && it.ng.length);
   printBase(r, 'MF 산지직송 검품일지', `
     <table class="p-meta" style="margin-bottom:3mm;">
-      <tr><td class="lbl">검품기준</td><td>${r.standard || 'WF-QC-104'} (${mfTempStd(r)} · 중량 표시중량 이상)</td><td class="lbl">결과</td><td>${list.length}품목 / 부적합 ${r.ng_count || 0}</td></tr>
+      <tr><td class="lbl">검품기준</td><td>${r.standard || 'WF-QC-104'} (${mfTempStd(r)} · 중량 표시중량 이상) — 상세 기준 뒷장</td><td class="lbl">결과</td><td>${list.length}품목 / 부적합 ${r.ng_count || 0}</td></tr>
     </table>
     <table class="p-table p-tight" style="font-size:7.5pt;"><thead><tr><th>No</th><th>품목</th><th>구분</th><th>LOT</th><th>출고</th><th>샘플</th>
       ${MF_CHECK_COLS.map(c => `<th>${c[1]}</th>`).join('')}<th>판정</th></tr></thead><tbody>${rows}</tbody></table>
@@ -2016,7 +2060,8 @@ function printMf(r) {
     ${r.note ? `<div class="p-section">■ 비고</div><p>${r.note}</p>` : ''}
     ${r.has_alert ? `<div class="p-section">■ 관리기준 이탈사항 / 개선 조치사항 / 조치 결과 / 조치 일자</div>
       <table class="p-table"><thead><tr><th>이탈사항</th><th>개선 조치사항</th><th>조치 결과</th><th>조치 일자</th></tr></thead>
-      <tbody><tr><td>${r.deviation || ''}</td><td>${r.action_note || ''}</td><td>${r.action_result || ''}</td><td>${r.action_date || ''}</td></tr></tbody></table>` : ''}`);
+      <tbody><tr><td>${r.deviation || ''}</td><td>${r.action_note || ''}</td><td>${r.action_result || ''}</td><td>${r.action_date || ''}</td></tr></tbody></table>` : ''}
+    ${mfStdPrint(r)}`);
 }
 
 // ── 중요관리점(CCP) 검증점검표 ────────────────────────────
