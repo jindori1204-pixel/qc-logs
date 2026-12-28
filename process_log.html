@@ -220,10 +220,10 @@
       <label class="btn-photo">📷 사진 촬영 / 선택
         <input type="file" accept="image/*" capture="environment" multiple hidden onchange="addPhotos(this,'stamp')">
       </label>
-      <span class="photo-count" id="cnt-stamp">0 / 4장</span>
+      <span class="photo-count" id="cnt-stamp">0 / 5장</span>
     </div>
     <div id="grid-stamp"></div>
-    <div class="photo-hint">※ 촬영한 사진은 자동으로 압축(가로 900px)되어 저장됩니다. 최대 4장.</div>
+    <div class="photo-hint">※ 촬영한 사진은 자동으로 압축(가로 900px)되어 저장됩니다. 최대 5장.</div>
   </div>
 
   <!-- 비고 / 확인 -->
@@ -865,7 +865,7 @@ function applyLedger(i) {
 }
 
 // ── 사진 첨부 공통 ────────────────────────────────────────
-const MAX_PHOTOS = 4;
+const MAX_PHOTOS = 5;
 const PHOTOS = {};
 
 function compressImage(file, maxSide, quality) {

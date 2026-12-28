@@ -2163,7 +2163,7 @@ const PHOTO_FIELD = {
   process:  { key: 'stamp', label: '날인확인 (현물직인)', hint: '포장지 현물 직인을 촬영해서 첨부하세요.' },
   material: { key: 'temp',  label: '차량 또는 제품 품온 온도관리', hint: '온도계 화면을 촬영해서 첨부하세요.' },
 };
-const MAX_PHOTOS = 4;
+const maxPhotos = () => currentTab === 'process' ? 5 : 4;   // 공정관리 날인사진은 5장 (2026-12-28), 그 외 4장
 
 function compressImage(file, maxSide, quality) {
   maxSide = maxSide || 900; quality = quality || 0.62;
@@ -2219,7 +2219,7 @@ function renderModalPhotos() {
   box.innerHTML = `
     <div class="photo-edit">
       <div class="photo-edit-head">
-        <div class="photo-edit-title">📷 ${cfg.label} — ${list.length} / ${MAX_PHOTOS}장</div>
+        <div class="photo-edit-title">📷 ${cfg.label} — ${list.length} / ${maxPhotos()}장</div>
         <label class="btn-photo-add" id="photo-add-btn">사진 촬영 / 선택
           <input type="file" accept="image/*" capture="environment" multiple hidden onchange="addModalPhotos(this)">
         </label>
@@ -2232,7 +2232,7 @@ function renderModalPhotos() {
               <button type="button" class="photo-edit-del" onclick="removeModalPhoto(${i})" aria-label="삭제">✕</button>
             </div>`).join('')}</div>`
         : `<div class="photo-edit-empty">첨부된 사진이 없습니다</div>`}
-      <div class="photo-edit-hint">${cfg.hint} 촬영하면 자동으로 압축(가로 900px)되어 <b>바로 저장</b>됩니다. 최대 ${MAX_PHOTOS}장.</div>
+      <div class="photo-edit-hint">${cfg.hint} 촬영하면 자동으로 압축(가로 900px)되어 <b>바로 저장</b>됩니다. 최대 ${maxPhotos()}장.</div>
     </div>${pkgStampHtml()}`;
   box.querySelectorAll('.pkg-stamp img').forEach(img => {
     img.onclick = () => openPhoto(img.src);
@@ -2261,12 +2261,12 @@ async function addModalPhotos(input) {
   document.getElementById('photo-add-btn').classList.add('busy');
   photoStatus('사진 처리 중…');
   for (const f of files) {
-    if (list.length >= MAX_PHOTOS) { skipped++; continue; }
+    if (list.length >= maxPhotos()) { skipped++; continue; }
     try { list.push(await compressImage(f)); }
     catch (e) { console.warn(e); photoStatus(e.message, 'err'); }
   }
   document.getElementById('photo-add-btn').classList.remove('busy');
-  if (skipped) photoStatus(`최대 ${MAX_PHOTOS}장까지만 첨부됩니다.`, 'err');
+  if (skipped) photoStatus(`최대 ${maxPhotos()}장까지만 첨부됩니다.`, 'err');
   await persistPhotos(list, skipped ? null : `사진 ${list.length}장 저장 완료 ✓`);
 }
 
