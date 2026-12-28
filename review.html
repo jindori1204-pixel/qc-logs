@@ -1667,26 +1667,15 @@ function procEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').r
 function procCorrList(r) { return Array.isArray(r.corrections) ? r.corrections.filter(Boolean) : Object.values(r.corrections || {}); }
 function procNoteBox(r) {
   const hist = procCorrList(r).filter(c => c.field === 'note');
-  return `<div class="notes-box"><div class="lbl">비고
-      <button type="button" id="note-edit-btn" onclick="toggleNoteEdit(true)" style="margin-left:8px;padding:4px 12px;border:1px solid #1a3a5c;border-radius:5px;background:#fff;color:#1a3a5c;font-size:12px;font-weight:bold;cursor:pointer;">✏️ 비고 수정</button></div>
-    <div id="note-view" style="white-space:pre-line;">${r.note ? procEsc(r.note) : '—'}</div>
-    <div id="note-edit" style="display:none;margin-top:6px;">
-      <textarea id="note-new" rows="4" style="width:100%;box-sizing:border-box;padding:8px;border:1.5px solid #ddd;border-radius:6px;font-family:inherit;font-size:14px;">${procEsc(r.note)}</textarea>
-      <input type="text" id="note-reason" placeholder="수정 사유 (필수)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px;border:1.5px solid #ddd;border-radius:6px;font-family:inherit;font-size:14px;">
-      <div style="font-size:11px;color:#8d6e00;margin-top:6px;">저장하면 원래 내용과 수정 사유가 이력으로 남습니다. 결재된 일지는 다시 결재 대기로 바뀝니다.</div>
-      <button type="button" id="note-save-btn" onclick="saveProcNote()" style="margin-top:8px;padding:8px 16px;border:none;border-radius:6px;background:#1a3a5c;color:#fff;font-weight:bold;cursor:pointer;">저장</button>
-      <button type="button" onclick="toggleNoteEdit(false)" style="margin-top:8px;margin-left:6px;padding:8px 16px;border:1px solid #ccc;border-radius:6px;background:#fff;cursor:pointer;">취소</button>
-    </div>
+  return `<div class="notes-box" style="background:#fff;border:1.5px solid #1a3a5c;">
+    <div style="font-size:14px;font-weight:bold;color:#1a3a5c;margin-bottom:6px;">비고 <span style="font-size:11.5px;font-weight:normal;color:#888;">— 칸을 눌러 바로 입력하고 [비고 저장]을 누르세요</span></div>
+    <textarea id="note-new" rows="4" placeholder="비고를 입력하세요" style="width:100%;box-sizing:border-box;padding:10px;border:1.5px solid #bbb;border-radius:6px;font-family:inherit;font-size:16px;line-height:1.5;resize:vertical;">${procEsc(r.note)}</textarea>
+    <input type="text" id="note-reason" placeholder="수정 사유 (선택)" style="width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border:1px solid #ddd;border-radius:6px;font-family:inherit;font-size:16px;">
+    <button type="button" id="note-save-btn" onclick="saveProcNote()" style="margin-top:8px;padding:10px 20px;border:none;border-radius:6px;background:#1a3a5c;color:#fff;font-size:14px;font-weight:bold;cursor:pointer;">비고 저장</button>
+    <div style="font-size:11px;color:#8d6e00;margin-top:6px;">원래 내용은 수정 이력으로 남습니다. 결재된 일지는 저장하면 다시 결재 대기로 바뀝니다.</div>
     ${hist.length ? `<details style="margin-top:8px;font-size:11.5px;color:#777;"><summary style="cursor:pointer;">비고 수정 이력 ${hist.length}건</summary>${hist.map(c =>
-      `<div style="margin-top:4px;">${c.at ? new Date(c.at).toLocaleString('ko-KR') : c.on} · ${procEsc(c.by)} · 사유: ${procEsc(c.reason)}<br>"${procEsc(c.from) || '(없음)'}" → "${procEsc(c.to)}"</div>`).join('')}</details>` : ''}
+      `<div style="margin-top:4px;">${c.at ? new Date(c.at).toLocaleString('ko-KR') : c.on} · ${procEsc(c.by)} · 사유: ${procEsc(c.reason) || '(미입력)'}<br>"${procEsc(c.from) || '(없음)'}" → "${procEsc(c.to)}"</div>`).join('')}</details>` : ''}
   </div>`;
-}
-function toggleNoteEdit(on) {
-  document.getElementById('note-edit').style.display = on ? '' : 'none';
-  document.getElementById('note-view').style.display = on ? 'none' : '';
-  document.getElementById('note-edit-btn').style.display = on ? 'none' : '';
-  if (on) document.getElementById('note-new').focus();
-  else { const r = currentRecords[selectedId]; document.getElementById('note-new').value = r && r.note || ''; }
 }
 async function saveProcNote() {
   const id = selectedId, r = currentRecords[id]; if (!r) return;
@@ -1694,7 +1683,6 @@ async function saveProcNote() {
   const reason = document.getElementById('note-reason').value.trim();
   if (text === (r.note || '')) { alert('바뀐 내용이 없습니다.'); return; }
   if (r.meta.late_entry && !text) { alert('사후입력 일지는 비고에 입력 근거가 있어야 합니다.'); return; }
-  if (!reason) { alert('수정 사유를 입력하세요.'); document.getElementById('note-reason').focus(); return; }
   const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const corr = { at: now.getTime(), on: today, by: '전혜진 계장', field: 'note', from: r.note || '', to: text, reason,
     prev_reviewed: !!r.meta.reviewed, prev_reviewed_at: r.meta.reviewed_at || null };
