@@ -709,7 +709,34 @@ const EQUIP = {
 
 EQUIP.octopus = EQUIP.boiled.filter(e => ['eq1', 'eq2', 'eq6'].indexOf(e.id) >= 0);   // 문어 슬라이스: 자숙기·작업도구만 (브러쉬 세척기 없음)
 const NEW_ROW_FROM = '2026-11-02';   // 탈수(dw1)·저울 점검(sc1)·감량률(wl1) 행이 생긴 날 — 그 이전 날짜 일지에는 넣지 않음
-const rowsOf = s => PRODUCTS[s.group].rows.filter(r => !(['dw1', 'sc1', 'wl1'].indexOf(r.id) >= 0 && s.date < NEW_ROW_FROM));
+// ── MF 산지직송 온도기준 강화 (2026.12.28 개정, 손질고등어 변질 클레임 개선조치) ──
+// 점검일자가 TEMP_REV_FROM 이후: 원료 입고 품온·원료 보관·출고 전 보관온도 0~5℃ / 배송·유통온도는 0~10℃ 그대로
+// 이전 날짜 일지는 개정 전 기준(0~10℃) 문구로 작성됨. 추가 행 id는 'st1'로 고정 (기존 p 번호는 그대로)
+const TEMP_REV_FROM = '2026-12-28';
+const TEMP_REV = {
+  mf_live: {
+    p1: { std: '원재료 규격에 적합 (선도·외관 확인, 활 제품은 생존 상태 확인) · 원료 입고 품온 냉장 0~5℃', f: [{ k: 'temp', u: '℃', label: '품온' }] },
+    p2: { std: '원재료 보관방법 확인 (0~5℃ 냉장보관, 활 제품은 동결 금지)' },
+  },
+  mf_trim: {
+    p1: { std: '원재료 규격에 적합 (선도·외관 확인) · 냉장 원료 입고 품온 0~5℃', f: [{ k: 'temp', u: '℃', label: '품온' }] },
+    p2: { std: '원재료 보관방법 확인 (냉장 0~5℃ / 해동 제품 원료는 -18℃ 이하 냉동보관)' },
+  },
+};
+['mf_live', 'mf_trim'].forEach(k => {
+  const rows = PRODUCTS[k].rows;
+  rows.splice(rows.findIndex(r => r.proc === '출고'), 0, R('출고', '보관온도',
+    '출고 전 제품 냉장 보관온도 0~5℃' + (k === 'mf_live' ? ' (활 제품은 얼지 않을 것)' : ''),
+    { id: 'st1', since: TEMP_REV_FROM, f: [{ k: 'temp', u: '℃', label: '보관' }] }));
+});
+// 점검일자에 맞는 행 목록 (날짜가 비어 있으면 최신 기준)
+function rowsByDate(product, date) {
+  const isNew = !date || date >= TEMP_REV_FROM, rev = TEMP_REV[product] || {};
+  return PRODUCTS[product].rows.filter(r => isNew || !r.since)
+    .map(r => isNew && rev[r.id] ? Object.assign({}, r, rev[r.id]) : r);
+}
+
+const rowsOf = s => rowsByDate(s.group, s.date).filter(r => !(['dw1', 'sc1', 'wl1'].indexOf(r.id) >= 0 && s.date < NEW_ROW_FROM));
 const equipOf = s => (s.date >= EQUIP_FROM && EQUIP[s.group]) ? EQUIP[s.group] : [];
 function hash(x) { let h = 5381; for (let i = 0; i < x.length; i++) h = ((h << 5) + h + x.charCodeAt(i)) >>> 0; return h; }
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');

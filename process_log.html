@@ -156,7 +156,7 @@
       </div>
       <div class="field full">
         <label>점검일자</label>
-        <input type="date" id="date" onchange="clearLedger(); renderEquip()">
+        <input type="date" id="date" onchange="clearLedger(); refreshTempRev(); renderEquip()">
       </div>
       <div class="field full">
         <button type="button" class="btn-ledger" id="btn-ledger" onclick="loadLedgerDay()">📋 생산일보에서 불러오기 (김현우 부장 쿠팡 수불대장)</button>
@@ -581,6 +581,33 @@ PRODUCTS.mf_trim.rows.push(R('보관 후 재계량', '감량률 확인 (월 1회
     { k: 'store_w', u: 'g', label: `${LOSS_HOURS}h후` },
   ] }));
 
+// ── MF 산지직송 온도기준 강화 (2026.12.28 개정, 손질고등어 변질 클레임 개선조치) ──
+// 점검일자가 TEMP_REV_FROM 이후: 원료 입고 품온·원료 보관·출고 전 보관온도 0~5℃ / 배송·유통온도는 0~10℃ 그대로
+// 이전 날짜 일지는 개정 전 기준(0~10℃) 문구로 작성됨. 추가 행 id는 'st1'로 고정 (기존 p 번호는 그대로)
+const TEMP_REV_FROM = '2026-12-28';
+const TEMP_REV = {
+  mf_live: {
+    p1: { std: '원재료 규격에 적합 (선도·외관 확인, 활 제품은 생존 상태 확인) · 원료 입고 품온 냉장 0~5℃', f: [{ k: 'temp', u: '℃', label: '품온' }] },
+    p2: { std: '원재료 보관방법 확인 (0~5℃ 냉장보관, 활 제품은 동결 금지)' },
+  },
+  mf_trim: {
+    p1: { std: '원재료 규격에 적합 (선도·외관 확인) · 냉장 원료 입고 품온 0~5℃', f: [{ k: 'temp', u: '℃', label: '품온' }] },
+    p2: { std: '원재료 보관방법 확인 (냉장 0~5℃ / 해동 제품 원료는 -18℃ 이하 냉동보관)' },
+  },
+};
+['mf_live', 'mf_trim'].forEach(k => {
+  const rows = PRODUCTS[k].rows;
+  rows.splice(rows.findIndex(r => r.proc === '출고'), 0, R('출고', '보관온도',
+    '출고 전 제품 냉장 보관온도 0~5℃' + (k === 'mf_live' ? ' (활 제품은 얼지 않을 것)' : ''),
+    { id: 'st1', since: TEMP_REV_FROM, f: [{ k: 'temp', u: '℃', label: '보관' }] }));
+});
+// 점검일자에 맞는 행 목록 (날짜가 비어 있으면 최신 기준)
+function rowsByDate(product, date) {
+  const isNew = !date || date >= TEMP_REV_FROM, rev = TEMP_REV[product] || {};
+  return PRODUCTS[product].rows.filter(r => isNew || !r.since)
+    .map(r => isNew && rev[r.id] ? Object.assign({}, r, rev[r.id]) : r);
+}
+
 // 제품명에서 표시중량 읽기 (예: "손질 고등어 900g" → 900, "1.2kg" → 1200)
 function labelWeightFromName() {
   const m = (document.getElementById('product_name').value || '').match(/(\d+(?:\.\d+)?)\s*(kg|g)\b/i);
@@ -610,6 +637,7 @@ function calcLoss(id, round) {
 }
 
 let currentProduct = 'shrimp';
+const activeRows = () => rowsByDate(currentProduct, document.getElementById('date').value);
 
 // ── 설비·도구 결손/마모 점검 (2026.10.30 개정 — 우렁살 금속이물 클레임 재발방지) ──
 // 점검일자가 EQUIP_FROM 이전이면 개정 전 양식(이 항목 없음)으로 작성됨.
@@ -700,7 +728,7 @@ function stampNow(id) {
 function bulkOK() {
   if (isPastDate() && !document.getElementById('bulk-confirm').checked) return;
   const has2 = document.getElementById('round2_label').value.trim() !== '';
-  PRODUCTS[currentProduct].rows.forEach(row => {
+  activeRows().forEach(row => {
     if (!row.yn || row.calc) return;   // 재계량은 측정값으로만 판정
     ['r1'].concat(has2 ? ['r2'] : []).forEach(round => { if (getYN(row.id, round) === null) setYN(row.id, round, true); });
   });
@@ -912,6 +940,7 @@ function renderApproveLine() {
   const p = PRODUCTS[currentProduct];
   document.getElementById('approve-line').innerHTML =
     `결재란 구성: <b>${p.approvers.join(' · ')}</b> (실물 양식 기준)` +
+    (TEMP_REV[currentProduct] ? `<br>온도기준: <b>${tempRevKey() === 'new' ? '2026.12.28 개정 — 입고 품온·출고 전 보관 0~5℃ / 배송 0~10℃' : '개정 전 기준(0~10℃) — 점검일자가 2026.12.28 이전'}</b>` : '') +
     (equipRows().length ? `<br>양식 개정: <b>${EQUIP_FROM.replace(/-/g, '.')}</b> 설비·도구 결손/마모 점검 추가 — ${equipActive() ? '개정 양식으로 작성' : '점검일자가 개정 전이라 개정 전 양식으로 작성'}` : '');
 }
 
@@ -987,7 +1016,7 @@ ${appr}
 <h2>■ 공정별 점검결과 <span style="font-weight:normal;font-size:8.5pt">(적합 O · 부적합 X · 해당없음 −)</span></h2>
 <table>
   <tr><th style="width:12%">공정</th><th style="width:12%">관리항목</th><th>관리기준</th><th>① (&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</th><th>② (&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;)</th><th style="width:13%">부적합 조치</th></tr>
-  ${rowsHtml(p.rows)}
+  ${rowsHtml(activeRows())}
 </table>
 ${eq.length ? `<h2>■ 설비·도구 결손/마모 점검 <span style="font-weight:normal;font-size:8.5pt">(작업 전·후 / 적합 O · 부적합 X)</span></h2>
 <table>
@@ -1052,7 +1081,7 @@ function recordCell(row, round) {
 // ── 공정 항목 카드 렌더링 ─────────────────────────────────
 function renderTable() {
   const p = PRODUCTS[currentProduct];
-  document.getElementById('proc-list').innerHTML = p.rows.map(row => `
+  document.getElementById('proc-list').innerHTML = activeRows().map(row => `
     <div class="proc-item" id="row-${row.id}">
       <div class="proc-head">
         <span class="proc-name">${row.proc}</span>
@@ -1075,16 +1104,36 @@ function renderTable() {
       </div>` : ''}
     </div>`).join('');
 
+  renderedRev = tempRevKey();
   renderApproveLine();
   syncRoundTitles();
   renderEquip();
+}
+
+// 점검일자가 온도기준 개정일(TEMP_REV_FROM)을 넘나들면 해당 기준의 양식으로 다시 그림
+// 이미 입력한 내용은 유지하되, 기준이 바뀐 행은 새 기준으로 다시 판정하도록 비움
+let renderedRev = '';
+function tempRevKey() {
+  const d = document.getElementById('date').value;
+  return TEMP_REV[currentProduct] ? (!d || d >= TEMP_REV_FROM ? 'new' : 'old') : '';
+}
+function refreshTempRev() {
+  if (tempRevKey() === renderedRev) return;
+  const box = document.getElementById('proc-list'), changed = Object.keys(TEMP_REV[currentProduct] || {});
+  const vals = [...box.querySelectorAll('input[id],textarea[id]')].map(e => [e.id, e.value]);
+  const on = [...box.querySelectorAll('.yn-btn.active')].map(e => e.id);
+  const skip = id => changed.some(c => id === `action-${c}` || id.startsWith(c + '_') || id.includes(`-${c}-`));
+  renderTable();
+  vals.forEach(([id, v]) => { const e = document.getElementById(id); if (e && !skip(id)) e.value = v; });
+  on.forEach(id => { const e = document.getElementById(id); if (e && !skip(id)) e.classList.add('active'); });
+  activeRows().forEach(r => { refreshAlert(r.id); if (r.calc === 'loss') ['r1', 'r2'].forEach(k => calcLoss(r.id, k)); });
 }
 
 // 회차 라벨(오전/오후 등)을 각 항목 제목에 반영
 function syncRoundTitles() {
   const l1 = document.getElementById('round1_label').value.trim();
   const l2 = document.getElementById('round2_label').value.trim();
-  PRODUCTS[currentProduct].rows.forEach(row => {
+  activeRows().forEach(row => {
     const t1 = document.getElementById(`rt1-${row.id}`);
     const t2 = document.getElementById(`rt2-${row.id}`);
     if (t1) t1.textContent = l1 ? `① ${l1}` : '①';
@@ -1143,7 +1192,8 @@ async function saveRecord() {
 
   const p = PRODUCTS[currentProduct];
   // 점검결과가 하나도 없는 일지는 저장하지 않음 (품목만 불러온 빈 일지 방지)
-  if (!p.rows.some(row => row.yn && (getYN(row.id, 'r1') !== null || getYN(row.id, 'r2') !== null))) {
+  const rows = activeRows();
+  if (!rows.some(row => row.yn && (getYN(row.id, 'r1') !== null || getYN(row.id, 'r2') !== null))) {
     showToast('점검결과(적/부)를 입력한 뒤 저장하세요.', 'error'); return;
   }
   // 지난 날짜 = 사후 전산입력: 비고에 근거가 있어야 저장
@@ -1155,7 +1205,7 @@ async function saveRecord() {
   const checks = {};
   let hasAlert = false;
 
-  p.rows.forEach(row => {
+  rows.forEach(row => {
     const entry = { proc: row.proc, item: row.item, std: row.std };
     ['r1', 'r2'].forEach(round => {
       const r = { value: row.yn ? getYN(row.id, round) : null };
@@ -1196,6 +1246,7 @@ async function saveRecord() {
       product_label: p.label,
       product_name: productName,
       approvers: p.approvers,
+      temp_rev: tempRevKey() === 'new' ? TEMP_REV_FROM : null,   // MF 온도기준 개정판 (null = 개정 전 또는 해당 없음)
       form_rev: equipOn ? EQUIP_FROM : null,   // null = 개정 전 양식
       created_at: Date.now(),
       reviewed: false, reviewed_at: null

@@ -159,7 +159,7 @@
     <div class="section-title">■ 판정기준 <span class="section-sub">검품기준서 WF-QC-104 요약</span></div>
     <div class="legend-box">
       <b>A</b> 활·생물 (세척만 하여 출고) &nbsp;·&nbsp; <b>B</b> 손질 제품 (제품명에 "손질" — 비가식부위 손질 후 세척)<br>
-      <b>품온</b> 0~10℃ (권장 0~5℃, 활 제품은 동결 금지) &nbsp;·&nbsp; <b>중량</b> 표시중량 이상<br>
+      <span id="temp-legend"></span> &nbsp;·&nbsp; <b>중량</b> 표시중량 이상<br>
       <b>샘플 수</b> 출고 50개 이하 3개 · 51~150개 5개 · 151~500개 8개 · 501개 이상 13개 (샘플이 출고수량보다 많으면 전수)<br>
       <span style="color:#c62828;font-weight:bold;">치명</span> 1개라도 × → 로트 출고보류 &nbsp;·&nbsp; <span style="color:#e65100;font-weight:bold;">중</span> × → 샘플 2배 추가검품
     </div>
@@ -237,9 +237,19 @@ const MF_MASTER = [
   ['손질 갑오징어 400g (해동)', 400], ['손질 갑오징어 600g (해동)', 600],
 ];
 
+// ── 온도기준 (2026.12.28 개정, 손질고등어 변질 클레임 개선조치) — 검품일자가 이전이면 개정 전 기준 ──
+const TEMP_REV_FROM = '2026-12-28';
+const TEMP_STD = {
+  old: { hint: '0~10℃', sub: '0~10℃ (권장 0~5℃) · 활 제품은 얼지 않을 것', save: '품온 0~10℃',
+    legend: '<b>품온</b> 0~10℃ (권장 0~5℃, 활 제품은 동결 금지)' },
+  new: { hint: '0~5℃', sub: '0~5℃ (출고 전 보관온도 0~5℃) · 활 제품은 얼지 않을 것', save: '입고 품온 0~5℃ · 출고 전 보관·품온 0~5℃ · 배송온도 0~10℃',
+    legend: '<b>원료 입고 품온</b> 0~5℃ &nbsp;·&nbsp; <b>출고 전 보관온도·품온</b> 0~5℃ (활 제품은 동결 금지) &nbsp;·&nbsp; <b>배송온도</b> 0~10℃' },
+};
+function tempStd() { const d = document.getElementById('date').value; return !d || d >= TEMP_REV_FROM ? TEMP_STD.new : TEMP_STD.old; }
+
 // 점검항목 — grade: c(치명) / m(중)
 const CHECKS = [
-  { id: 'temp',    text: '품온', sub: '0~10℃ (권장 0~5℃) · 활 제품은 얼지 않을 것', grade: 'c' },
+  { id: 'temp',    text: '품온', get sub() { return tempStd().sub; }, grade: 'c' },
   { id: 'fresh',   text: '선도', sub: '이취(암모니아·부패취)·점질물 없음, 고유 색택·탄력', grade: 'c' },
   { id: 'alive',   text: '생존 / 폐사 개체', sub: '패류: 벌어져 두드려도 닫히지 않는 개체 없음 · 새우: 활력, 흑변 없음', grade: 'c', only: 'A' },
   { id: 'wash',    text: '세척 상태', sub: '펄·모래·오물 없음, 족사·따개비·해조류 과다 없음', grade: 'm' },
@@ -289,6 +299,7 @@ function onDateChange() {
 // ── 미리 등록된 '작성 대기' 기록 불러오기 ─────────────────
 async function loadDraft(date) {
   draftId = null; draftPath = null; draftDate = null; shownDate = date;
+  document.getElementById('temp-legend').innerHTML = tempStd().legend;
   const note = document.getElementById('draft-note'); note.classList.remove('show');
   if (!date) return;
   const [y, m] = date.split('-');
@@ -450,7 +461,7 @@ function renderProducts() {
       <div class="prod-body">
         <div class="num-grid" style="grid-template-columns:1fr 3fr;align-items:end;">
           <div><label>샘플 수</label><input type="number" min="1" inputmode="numeric" value="${p.sample}" onchange="setNum(${p.uid},'sample',this)"></div>
-          <div class="num-hint">기준: 품온 0~10℃ · 중량 ${p.std_g ? p.std_g + 'g' : '표시중량'} 이상</div>
+          <div class="num-hint">기준: 품온 ${tempStd().hint} · 중량 ${p.std_g ? p.std_g + 'g' : '표시중량'} 이상</div>
         </div>
         ${itemsFor(p).map(c => `
           <div class="chk-row">
@@ -537,7 +548,7 @@ async function saveRecord() {
 
   const payload = {
     meta: { date, inspector, confirmer, created_at: Date.now(), reviewed: false, reviewed_at: null, status: 'done' },
-    standard: 'WF-QC-104',
+    standard: 'WF-QC-104', temp_std: tempStd().save,
     source: products.some(p => p.src === 'ledger') ? '생산·물류일보(쿠팡 수불대장) MF' : '직접 입력',
     items, item_count: products.length, ng_count: ngCount,
     note: document.getElementById('note').value.trim(),

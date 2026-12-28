@@ -1443,8 +1443,8 @@ const procItemLabel = (id, c) => id === 'wl1' && !/월 ?1회/.test(c.item || '')
 // 고정 id로 추가한 행의 표시 위치: dw1 탈수 → p7(세척) 다음, sc1 저울 작동 점검 → p8(계량 및 내포장 중량확인) 다음, wl1 → 맨 끝
 //   제품군마다 '중량확인' 행 번호가 달라 제품군별로 지정 (손질: p8, 활·생물: p7)
 const PROC_EXTRA_RANK = {
-  mf_trim: { dw1: 7.5, sc1: 8.5, wl1: 9999 },
-  mf_live: { sc1: 7.5 },
+  mf_trim: { dw1: 7.5, sc1: 8.5, st1: 14.5, wl1: 9999 },
+  mf_live: { sc1: 7.5, st1: 13.5 },
   gejang:  { nt1: 7.5 },   // 그물실·낚싯줄 제거 → p7(소독 및 헹굼) 다음 (2026.11.16)
   sunsal:  { nt1: 7.5 },
 };
@@ -1953,6 +1953,8 @@ function renderMfRow(r) {
     <td>${ng ? `<span class="fail">${ng}</span>` : '0'}</td><td>${alertCell(r.has_alert)}</td><td>${statusCell(r)}</td><td>${reviewedAtCell(r)}</td>`;
 }
 
+// 온도기준: 저장된 문구 → 없으면 날짜 기준 (2026.12.28 개정: 0~5℃, 배송 0~10℃)
+const mfTempStd = r => r.temp_std || (r.meta.status === 'draft' && r.meta.date >= '2026-12-28' ? '입고 품온 0~5℃ · 출고 전 보관·품온 0~5℃ · 배송온도 0~10℃' : '품온 0~10℃');
 function renderMfModal(r) {
   const list = mfItems(r);
   const head = MF_CHECK_COLS.map(c => `<th style="width:38px;">${c[1]}</th>`).join('');
@@ -1976,7 +1978,7 @@ function renderMfModal(r) {
         📌 <b>작성 대기</b> — 일보 기준 출고품목만 미리 등록된 기록입니다. 검품 결과는 아직 입력되지 않았습니다.<br>
         <a href="mf_inspection_log.html?date=${r.meta.date}" style="color:#1a3a5c;font-weight:bold;">→ 이 날짜 검품일지 작성하기</a></div>` : '';
   return `${draftBox}<table class="detail-table">
-      <tr><td class="lbl-col">검품기준</td><td>${r.standard || 'WF-QC-104'} · 품온 0~10℃ · 중량 표시중량 이상 (○× 판정)</td></tr>
+      <tr><td class="lbl-col">검품기준</td><td>${r.standard || 'WF-QC-104'} · ${mfTempStd(r)} · 중량 표시중량 이상 (○× 판정)</td></tr>
       <tr><td class="lbl-col">품목 출처</td><td>${r.source || '—'}</td></tr>
       <tr><td class="lbl-col">결과</td><td>${list.length}품목 중 적합 ${list.filter(i => i.judge === 'ok').length} · 부적합 <span class="${r.ng_count ? 'fail' : ''}">${r.ng_count || 0}</span></td></tr>
     </table>
@@ -1998,7 +2000,7 @@ function printMf(r) {
   const ngRows = list.filter(it => it.ng && it.ng.length);
   printBase(r, 'MF 산지직송 검품일지', `
     <table class="p-meta" style="margin-bottom:3mm;">
-      <tr><td class="lbl">검품기준</td><td>${r.standard || 'WF-QC-104'} (품온 0~10℃ · 중량 표시중량 이상)</td><td class="lbl">결과</td><td>${list.length}품목 / 부적합 ${r.ng_count || 0}</td></tr>
+      <tr><td class="lbl">검품기준</td><td>${r.standard || 'WF-QC-104'} (${mfTempStd(r)} · 중량 표시중량 이상)</td><td class="lbl">결과</td><td>${list.length}품목 / 부적합 ${r.ng_count || 0}</td></tr>
     </table>
     <table class="p-table p-tight" style="font-size:7.5pt;"><thead><tr><th>No</th><th>품목</th><th>구분</th><th>LOT</th><th>출고</th><th>샘플</th>
       ${MF_CHECK_COLS.map(c => `<th>${c[1]}</th>`).join('')}<th>판정</th></tr></thead><tbody>${rows}</tbody></table>
