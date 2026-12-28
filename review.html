@@ -1591,7 +1591,7 @@ function renderProcessModal(r) {
         <div class="info-item"><div class="lbl">제품명</div><div class="val">${r.meta.product_name || '—'}</div></div></div>
       ${procLedgerHtml(r)}`;
   }
-  return `${lateBox}${procLedgerHtml(r)}<div class="info-row">
+  return `${procEditBox(r)}${lateBox}${procLedgerHtml(r)}<div class="info-row">
       <div class="info-item"><div class="lbl">제품군</div><div class="val">${r.meta.product_label || '—'}</div></div>
       <div class="info-item"><div class="lbl">제품명</div><div class="val">${r.meta.product_name || '—'}</div></div>
       <div class="info-item"><div class="lbl">결재란</div><div class="val" style="font-size:12px;">${(r.meta.approvers || []).join(' · ') || '—'}</div></div>
@@ -1676,6 +1676,13 @@ function procNoteBox(r) {
     ${hist.length ? `<details style="margin-top:8px;font-size:11.5px;color:#777;"><summary style="cursor:pointer;">비고 수정 이력 ${hist.length}건</summary>${hist.map(c =>
       `<div style="margin-top:4px;">${c.at ? new Date(c.at).toLocaleString('ko-KR') : c.on} · ${procEsc(c.by)} · 사유: ${procEsc(c.reason) || '(미입력)'}<br>"${procEsc(c.from) || '(없음)'}" → "${procEsc(c.to)}"</div>`).join('')}</details>` : ''}
   </div>`;
+}
+// 일지 전체 수정 (2026-12-28 점검일자부터) — process_log.html 수정 화면으로 이동, 수정 이력 표시
+function procEditBox(r) {
+  const hist = procCorrList(r).filter(c => c.field === 'record');
+  const link = r.meta.date >= '2026-12-28' ? `<a href="process_log.html?date=${r.meta.date}&edit=${encodeURIComponent(selectedId)}" style="display:inline-block;padding:11px 20px;border-radius:8px;background:#1a3a5c;color:#fff;font-size:14px;font-weight:bold;text-decoration:none;">✏️ 일지 수정</a>` : '';
+  return !link && !hist.length ? '' : `<div style="margin-bottom:12px;">${link}${hist.length ? `<details style="margin-top:8px;font-size:11.5px;color:#777;"><summary style="cursor:pointer;">일지 수정 이력 ${hist.length}건</summary>${hist.map(c =>
+    `<div style="margin-top:6px;"><b>${new Date(c.at).toLocaleString('ko-KR')} · ${procEsc(c.by)} · 사유: ${procEsc(c.reason)}</b>${Object.values(c.changes || {}).map(x => `<br>${procEsc(x.item)}: ${procEsc(x.from)} → ${procEsc(x.to)}`).join('')}</div>`).join('')}</details>` : ''}</div>`;
 }
 async function saveProcNote() {
   const id = selectedId, r = currentRecords[id]; if (!r) return;

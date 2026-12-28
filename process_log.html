@@ -236,6 +236,10 @@
     <div class="notes-area"><textarea id="confirm_note" placeholder="확인 내용 및 개선조치를 입력하세요"></textarea></div>
   </div>
 
+  <div class="card" id="edit-card" style="display:none;border:1.5px solid #1a3a5c;">
+    <div class="section-title">■ 수정 사유 (필수)</div>
+    <div class="notes-area"><textarea id="edit-reason" placeholder="예) 입고 품온·보관온도 측정값 추가 기입"></textarea></div>
+  </div>
   <button class="btn-save" id="btn-save" onclick="saveRecord()">저 장 하 기</button>
 </div>
 <div class="toast" id="toast"></div>
@@ -637,7 +641,21 @@ function calcLoss(id, round) {
 }
 
 let currentProduct = 'shrimp';
-const activeRows = () => rowsByDate(currentProduct, document.getElementById('date').value);
+let EDIT = null;   // 저장된 일지 수정 중: { id, path, rec }
+const EXTRA_FIELDS = { prod_w: ['제품', 'g'], ice_w: ['냉매제', 'g'], ice_n: ['개수', '개'] };
+const activeRows = () => {
+  const rows = rowsByDate(currentProduct, document.getElementById('date').value);
+  if (!EDIT) return rows;
+  // 이 양식에 없는 저장 항목(ic1 등)도 잃지 않도록 함께 표시
+  const extra = Object.entries(EDIT.rec.checks || {}).filter(([id]) => !rows.some(r => r.id === id)).map(([id, c]) => {
+    const keys = [...new Set(['r1', 'r2'].flatMap(k => Object.keys(c[k] || {})))];
+    return { id, proc: c.proc, item: c.item, std: c.std, yn: keys.includes('value'),
+      f: keys.filter(k => k !== 'value' && typeof ((c.r1 || {})[k] ?? (c.r2 || {})[k]) === 'number')
+        .map(k => ({ k, label: (EXTRA_FIELDS[k] || [k])[0], u: (EXTRA_FIELDS[k] || [])[1] || '' })) };
+  });
+  const at = rows.findIndex(r => r.proc === '출고');
+  return at < 0 ? rows.concat(extra) : [...rows.slice(0, at), ...extra, ...rows.slice(at)];
+};
 
 // ── 설비·도구 결손/마모 점검 (2026.10.30 개정 — 우렁살 금속이물 클레임 재발방지) ──
 // 점검일자가 EQUIP_FROM 이전이면 개정 전 양식(이 항목 없음)으로 작성됨.
@@ -1198,7 +1216,7 @@ async function saveRecord() {
   }
   // 지난 날짜 = 사후 전산입력: 비고에 근거가 있어야 저장
   const late = isPastDate();
-  if (late && !document.getElementById('note').value.trim()) {
+  if (late && !EDIT && !document.getElementById('note').value.trim()) {
     showToast('지난 날짜 일지는 비고에 입력 근거를 적어야 저장됩니다.', 'error');
     document.getElementById('note').focus(); return;
   }
@@ -1264,6 +1282,7 @@ async function saveRecord() {
   };
   // 생산일보에서 불러온 품목·LOT (같은 날짜일 때만)
   if (LEDGER_PICK && LEDGER_PICK.date === date) payload.ledger = LEDGER_PICK;
+  if (EDIT) { await saveEdit(payload); return; }
   if (late) { payload.meta.late_entry = true; payload.meta.late_entered_on = todayStr(); }
 
   const [year, month] = date.split('-');
@@ -1290,6 +1309,101 @@ async function saveRecord() {
   }
 }
 
+// ── 저장된 일지 수정 (process_log.html?date=YYYY-MM-DD&edit=기록ID — 조회·결재 화면의 [일지 수정]) ──
+// 같은 기록에 저장하고 바뀐 항목·원래 값·사유를 corrections 에 남김. 결재된 일지는 결재 대기로 되돌림
+const EDIT_FROM = '2026-12-28';
+async function loadEdit() {
+  const q = new URLSearchParams(location.search), id = q.get('edit'), date = q.get('date') || '';
+  if (!id) return;
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true;
+  try {
+    if (!/^[\w-]+$/.test(id) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error('주소 오류');
+    const path = `process_logs/${date.slice(0, 4)}/${date.slice(5, 7)}/${id}`;
+    const res = await fetch(`${FIREBASE_URL}/${path}.json`);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const rec = await res.json();
+    if (!rec || !rec.meta || rec.meta.date !== date || date < EDIT_FROM || !PRODUCTS[rec.meta.product]) throw new Error('수정할 수 없는 일지');
+    EDIT = { id, path, rec };
+    const set = (el, v) => { const e = document.getElementById(el); if (e && v != null) e.value = v; };
+    currentProduct = rec.meta.product;
+    set('product', currentProduct); set('date', date); set('product_name', rec.meta.product_name);
+    set('inspector', rec.meta.inspector); set('confirmer', rec.meta.confirmer);
+    set('round1_label', (rec.round_labels || {}).r1); set('round2_label', (rec.round_labels || {}).r2);
+    set('note', rec.note); set('confirm_note', rec.confirm_note);
+    renderTable();
+    const cleared = [];
+    const fill = (rows, src) => rows.forEach(row => {
+      const c = (src || {})[row.id]; if (!c) return;
+      const revised = (TEMP_REV[currentProduct] || {})[row.id] && c.std !== row.std;   // 기준이 바뀐 항목은 새 기준으로 다시 판정
+      ['r1', 'r2'].forEach(k => {
+        const r = c[k] || {};
+        if (row.date) set(`${row.id}_${k}_date`, r.date);
+        (row.f || []).forEach(f => set(`${row.id}_${k}_${f.k}`, r[f.k]));
+        if (row.yn && typeof r.value === 'boolean') { if (revised) cleared.push(row.item); else if (getYN(row.id, k) !== r.value) setYN(row.id, k, r.value); }
+        if (row.calc === 'loss' && r.pack_w != null) calcLoss(row.id, k);
+      });
+      set(`action-${row.id}`, c.action);
+    });
+    fill(activeRows(), rec.checks);
+    if (equipActive()) fill(equipRows(), rec.equip_checks);
+    PHOTOS.stamp = Object.values((rec.photos || {}).stamp || {});
+    renderPhotos('stamp');
+    ['product', 'date', 'btn-ledger'].forEach(i => { document.getElementById(i).disabled = true; });
+    document.getElementById('edit-card').style.display = '';
+    refreshDateMode();
+    const late = document.getElementById('late-box');
+    late.classList.add('show');
+    late.innerHTML = `✏️ <b>저장된 일지 수정 중</b> — ${date} ${lgEsc(rec.meta.product_name)}${rec.meta.reviewed ? ' (결재완료 → 저장하면 다시 결재 대기)' : ''}` +
+      (cleared.length ? `<br>기준이 바뀐 항목은 새 기준으로 다시 판정하세요: ${cleared.map(lgEsc).join(', ')}` : '') +
+      '<br>온도·중량은 실제로 측정한 값만 입력하세요.';
+    btn.textContent = '수 정 저 장'; btn.disabled = false;
+  } catch (e) { console.error(e); showToast('일지를 불러오지 못했습니다: ' + e.message, 'error'); }
+}
+function editChanges(before, after) {
+  const out = [], flat = (c, k) => { const o = Object.assign({}, (c || {})[k]); Object.keys(o).forEach(x => { if (o[x] == null || x === 'hours') delete o[x]; }); return o; };
+  const show = o => Object.entries(o).map(([k, v]) => k === 'value' ? (v ? '적' : '부') : `${k} ${v}`).join(', ') || '(없음)';
+  Object.keys(Object.assign({}, before, after)).forEach(id => {
+    const a = (before || {})[id], b = (after || {})[id], item = `${(b || a).proc} ${(b || a).item}`;
+    if (a && b && a.std !== b.std) out.push({ item: item + ' 기준', from: a.std, to: b.std });
+    ['r1', 'r2'].forEach(k => {
+      const x = flat(a, k), y = flat(b, k), keys = Object.keys(Object.assign({}, x, y));
+      if (keys.some(n => x[n] !== y[n])) out.push({ item: `${item} ${k === 'r1' ? '①' : '②'}`, from: show(x), to: show(y) });
+    });
+    if (((a || {}).action || '') !== ((b || {}).action || '')) out.push({ item: item + ' 조치', from: (a || {}).action || '(없음)', to: (b || {}).action || '(없음)' });
+  });
+  return out;
+}
+async function saveEdit(payload) {
+  const reason = document.getElementById('edit-reason').value.trim(), old = EDIT.rec, btn = document.getElementById('btn-save');
+  if (!reason) { showToast('수정 사유를 입력하세요.', 'error'); document.getElementById('edit-reason').focus(); return; }
+  const changes = editChanges(old.checks, payload.checks).concat(payload.equip_checks ? editChanges(old.equip_checks, payload.equip_checks) : []);
+  [['제품명', old.meta.product_name, payload.meta.product_name], ['점검자', old.meta.inspector, payload.meta.inspector], ['확인자', old.meta.confirmer, payload.meta.confirmer],
+   ['점검시각 ①', (old.round_labels || {}).r1, payload.round_labels.r1], ['점검시각 ②', (old.round_labels || {}).r2, payload.round_labels.r2],
+   ['비고', old.note, payload.note], ['확인', old.confirm_note, payload.confirm_note]]
+    .forEach(([item, a, b]) => { if ((a || '') !== (b || '')) changes.push({ item, from: a || '(없음)', to: b || '(없음)' }); });
+  const oldStamp = Object.values((old.photos || {}).stamp || {});
+  if (JSON.stringify(oldStamp) !== JSON.stringify(payload.photos.stamp)) changes.push({ item: '날인사진', from: `${oldStamp.length}장`, to: `${payload.photos.stamp.length}장` });
+  if (!changes.length) { showToast('바뀐 내용이 없습니다.', 'error'); return; }
+  btn.disabled = true; btn.textContent = '저장 중...';
+  try {
+    const url = `${FIREBASE_URL}/${EDIT.path}.json`;
+    const cur = await fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    if (JSON.stringify(cur) !== JSON.stringify(old)) { showToast('그 사이 다른 곳에서 일지가 바뀌었습니다. 새로고침 후 다시 수정하세요.', 'error'); return; }
+    const corr = { at: Date.now(), on: todayStr(), by: payload.meta.inspector, field: 'record', reason, changes,
+      prev_reviewed: !!old.meta.reviewed, prev_reviewed_at: old.meta.reviewed_at || null };
+    const list = Object.values(old.corrections || {}).filter(Boolean).concat(corr);
+    const body = Object.assign({}, payload, {
+      meta: Object.assign({}, old.meta, payload.meta, { created_at: old.meta.created_at, reviewed: false, reviewed_at: null, confirmed_by: null, corrected_on: todayStr() }),
+      photos: Object.assign({}, old.photos, payload.photos), corrections: list });
+    const res = await fetch(url, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    showToast('수정 저장 완료! ✓', 'success');
+    setTimeout(() => { location.href = 'review.html'; }, 1800);
+  } catch (e) { console.error(e); showToast('저장 실패 — 네트워크를 확인하세요.', 'error'); }
+  finally { btn.disabled = false; btn.textContent = '수 정 저 장'; }
+}
+
 function showToast(msg, type) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -1302,6 +1416,7 @@ renderTable();
 renderPhotos('stamp');
 refreshDateMode();
 openFromQuery();
+loadEdit();
 </script>
 </body>
 </html>
