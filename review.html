@@ -1200,7 +1200,7 @@ function renderHygieneModal(r) {
       for (let j = idx+1; j < meta.length && meta[j][1] === phase && meta[j][2] === category; j++) span++;
       cells += `<td rowspan="${span}" style="background:#fafcfe;font-size:11px;text-align:center;">${category}</td>`;
     }
-    cells += `<td style="font-size:12px;">${c.text || id}</td>`;
+    cells += `<td style="font-size:12px;">${c.text || id}${hygStd(c)}</td>`;
     cells += `<td class="rescol solo">${v}${action}${extraHtml}</td>`;
 
     return `<tr>${cells}</tr>`;
@@ -3044,6 +3044,10 @@ function printTemp(r) {
     <table class="p-table"><thead><tr><th>점검위치</th><th>기준</th><th>09~10시</th><th>13~14시</th><th>17~18시</th></tr></thead><tbody>${rows}</tbody></table>`);
 }
 
+// 점검 항목 아래 관리 기준 (기록에 std가 저장된 일지만 표시 — 2026-12-31 이후 작성분)
+function hygStd(c) {
+  return Array.isArray(c.std) ? `<div style="margin-top:3px;font-size:.88em;line-height:1.45;color:#444;">${c.std.map(l => String(l).replace(/</g, '&lt;')).join('<br>')}</div>` : '';
+}
 function printHygiene(r) {
   const checks = r.checks || {};
   const meta = HYGIENE_META[r.meta.period] || Object.keys(checks).map(id => [id, r.meta.period, '']);
@@ -3065,7 +3069,7 @@ function printHygiene(r) {
       for (let j = idx+1; j < meta.length && meta[j][1] === phase && meta[j][2] === category; j++) span++;
       cells += `<td rowspan="${span}" style="text-align:center;">${category}</td>`;
     }
-    cells += `<td>${c.text || id}</td>`;
+    cells += `<td>${c.text || id}${hygStd(c)}</td>`;
     cells += `<td style="text-align:center;">${v}${extraTxt ? `<br><small>${extraTxt}</small>` : ''}</td>`;
     cells += `<td>${c.action||''}</td>`;
     // 관리 구분 묶음마다 <tbody class="p-grp"> — 인쇄할 때 묶음이 페이지에서 갈라지지 않음

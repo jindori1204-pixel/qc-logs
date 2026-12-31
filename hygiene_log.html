@@ -112,6 +112,8 @@
       .btn-save, .toast, .period-tabs, .scroll-hint { display: none !important; }
       .chk-table { min-width: 0; }
     }
+    /* 관리 기준 안내 */
+    .std-note { margin-top: 6px; padding: 7px 9px; background: #f4f7fb; border-left: 3px solid #1a3a5c; border-radius: 4px; font-size: 11.5px; line-height: 1.6; color: #333; }
     /* 전부 적합 */
     .bulk-ok { background: #f6fbf6; border: 1px solid #c8e6c9; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
     .btn-bulk { width: 100%; min-height: 46px; border: 1.5px solid #2e7d32; border-radius: 8px; background: #fff; color: #2e7d32; font-size: 15px; font-weight: bold; cursor: pointer; font-family: inherit; }
@@ -272,6 +274,13 @@ const ITEMS = {
     { id: 'd9',  phase: '일일(작업중)', category: '공정관리', text: '계량 및 충진 상태는 적합한가?' },
     { id: 'd10', phase: '일일(작업중)', category: '공정관리', text: '포장재 상태는 적합한가?' },
     { id: 'd11', phase: '일일(작업중)', category: '공정관리', text: '청결구역과 일반구역의 온도는 적절히 관리되고 있는가?',
+      // 자사 <온도 관리 기준> 문서 내용 (2026-12-31 추가) — 기록에도 함께 저장되어 조회·인쇄에 표시됨
+      std: ['<온도 관리 기준> 온도 관리가 필요한 공정에 한함',
+        '- 청결구역, 일반구역 및 냉장·냉동창고: 온도관리 필요',
+        '- 부자재창고 등: 온도관리 불필요',
+        '★ 구역별 권장온도',
+        '1) 청결구역(작업 중 온도관리 필요구역): 15℃~20℃',
+        '2) 일반구역(전처리실, 외포장실 등 기타 식품취급구역): 15~28℃'],
       record: 'temps', extra: { fields: [
         { id: 'temp_clean',   label: '청결구역' },
         { id: 'temp_gen1',    label: '일반구역(제1전처리실)' },
@@ -408,7 +417,7 @@ function renderTable(tbodyId, items) {
       cells += `<td class="col-cat" rowspan="${span}">${item.category}</td>`;
     }
 
-    cells += `<td class="col-text">${item.text}</td>`;
+    cells += `<td class="col-text">${item.text}${item.std ? `<div class="std-note">${item.std.map(l => l.replace(/</g, '&lt;')).join('<br>')}</div>` : ''}</td>`;
     cells += `<td class="col-record">${renderRecordCell(item)}</td>`;
 
     tr.innerHTML = cells;
@@ -470,6 +479,7 @@ async function saveRecord() {
     items.forEach(item => {
       const type = item.record || 'yn';
       const entry = { text: item.text };
+      if (item.std) entry.std = item.std;
 
       if (type === 'date') {
         const el = document.getElementById(item.extra.id);
