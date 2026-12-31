@@ -75,6 +75,14 @@
     .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); max-width: 90%; background: #333; color: #fff; padding: 12px 22px; border-radius: 24px; font-size: 13.5px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 999; }
     .toast.show { opacity: 1; } .toast.success { background: #2e7d32; } .toast.error { background: #c62828; }
     @media (max-width: 420px) { .yn button { width: 48px; } .item-text { font-size: 13px; } }
+    /* 전부 적합 */
+    .bulk-ok { background: #f6fbf6; border: 1px solid #c8e6c9; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+    .btn-bulk { width: 100%; min-height: 46px; border: 1.5px solid #2e7d32; border-radius: 8px; background: #fff; color: #2e7d32; font-size: 15px; font-weight: bold; cursor: pointer; font-family: inherit; }
+    .btn-bulk:active { background: #e8f5e9; }
+    .bulk-parts { display: flex; gap: 6px; margin-top: 6px; }
+    .bulk-parts .btn-bulk { min-height: 42px; font-size: 13px; }
+    .bulk-note { font-size: 11.5px; color: #2e7d32; margin-top: 7px; line-height: 1.5; }
+    @media print { .bulk-ok { display: none !important; } }
   </style>
 </head>
 <body>
@@ -102,7 +110,10 @@
 
   <div class="card">
     <div class="section-title">■ 점검내용 <span class="section-sub">양호 / 불량 선택 — 불량이면 조치내용 입력</span></div>
-    <div class="all-ok"><button type="button" onclick="setAll('ok')">전체 양호</button></div>
+    <div class="bulk-ok">
+      <button type="button" class="btn-bulk" onclick="bulkOK()">○ 전부 적합 (모두 양호)</button>
+      <div class="bulk-note">실제로 점검한 뒤 누르세요. 빈 항목만 채우고, 이미 고른 불량 항목은 그대로 둡니다.</div>
+    </div>
     <div id="items"></div>
   </div>
 
@@ -226,7 +237,12 @@ function setVal(id, v) {
   document.getElementById('act-' + id).className = 'item-action' + (v === 'ng' ? ' show' : '');
   updateSummary();
 }
-function setAll(v) { ITEMS.forEach(it => { if (!VAL[it.id] || v === 'ok') setVal(it.id, v); }); }
+// 전부 적합 — 비어 있는 항목만 채움 (이미 고른 이상 항목은 유지, 측정값·날짜는 직접 입력)
+function bulkOK() {
+  ITEMS.forEach(it => { if (!VAL[it.id]) setVal(it.id, 'ok'); });
+  showToast('빈 항목을 양호로 표시했습니다. 이상 항목은 바꿔 주세요.', 'success');
+}
+
 function updateSummary() {
   const vals = ITEMS.map(it => VAL[it.id]);
   document.getElementById('sum-done').textContent = vals.filter(Boolean).length;

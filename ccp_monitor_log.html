@@ -117,6 +117,14 @@
     .toast { position: fixed; bottom: calc(28px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); max-width: 90%; background: #333; color: #fff; padding: 13px 22px; border-radius: 24px; font-size: 14.5px; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s; z-index: 999; }
     .toast.show { opacity: 1; } .toast.success { background: #2e7d32; } .toast.error { background: #c62828; }
     @media (max-width: 560px) { .info-grid { grid-template-columns: 1fr; } .tab { font-size: 13.5px; } .entry { grid-template-columns: 1fr 1fr; } }
+    /* 전부 적합 */
+    .bulk-ok { background: #f6fbf6; border: 1px solid #c8e6c9; border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+    .btn-bulk { width: 100%; min-height: 46px; border: 1.5px solid #2e7d32; border-radius: 8px; background: #fff; color: #2e7d32; font-size: 15px; font-weight: bold; cursor: pointer; font-family: inherit; }
+    .btn-bulk:active { background: #e8f5e9; }
+    .bulk-parts { display: flex; gap: 6px; margin-top: 6px; }
+    .bulk-parts .btn-bulk { min-height: 42px; font-size: 13px; }
+    .bulk-note { font-size: 11.5px; color: #2e7d32; margin-top: 7px; line-height: 1.5; }
+    @media print { .bulk-ok { display: none !important; } }
   </style>
 </head>
 <body>
@@ -170,6 +178,10 @@
 
   <div class="card" id="entry-card">
     <div class="section-title" id="entry-title">② 측정 기록</div>
+    <div class="bulk-ok">
+      <button type="button" class="btn-bulk" onclick="bulkOK()">○ 전부 적합</button>
+      <div class="bulk-note"><span id="bulk-note"></span></div>
+    </div>
     <div id="entry"></div>
     <div class="judge-bar" id="judge-bar"><span id="judge-text">판정: 입력 대기</span><span class="why" id="judge-why"></span></div>
     <button class="btn-add" id="btn-add" onclick="addRow()">기록 추가</button>
@@ -552,6 +564,7 @@ function renderEntry() {
       ? `<div class="ox"><button class="ok" id="ox-${f.k}-ok" onclick="setOX('${f.k}','ok')">${oxT.ok}</button><button class="ng" id="ox-${f.k}-ng" onclick="setOX('${f.k}','ng')">${oxT.ng}</button></div>`
       : `<div class="num"><input type="number" inputmode="decimal" step="${f.step || '1'}" min="0" id="n-${f.k}" oninput="setNum('${f.k}')"><span>${f.unit || ''}</span></div>`}</div>`).join('')}
   </div>`;
+  $('bulk-note').textContent = '실제로 확인한 뒤 누르세요. 빈 항목만 채웁니다. ' + (ccp === '2P' ? '정상 감도(Fe·STS 검출 ○, 제품만 통과 ×)로 표시됩니다.' : '원물량·시간은 직접 입력하세요.');
   setNow('e-time');
   refreshJudge();
 }
@@ -560,6 +573,12 @@ function setOX(k, v) {
   ['ok', 'ng'].forEach(s => $(`ox-${k}-${s}`).classList.toggle('on', ENTRY[k] === s));
   refreshJudge();
 }
+// 전부 적합 — 비어 있는 항목만 채움 (이미 고른 이상 항목은 유지, 측정값·날짜는 직접 입력)
+function bulkOK() {
+  CCPS[ccp].fields.forEach(f => { if (f.t === 'ox' && ENTRY[f.k] === undefined) setOX(f.k, f.expect || 'ok'); });
+  showToast('빈 항목을 적합으로 표시했습니다. 확인 후 [기록 추가]를 누르세요.', 'success');
+}
+
 function setNum(k) { const v = $('n-' + k).value; ENTRY[k] = v === '' ? undefined : parseFloat(v); refreshJudge(); }
 
 function missingFields() { return CCPS[ccp].fields.filter(f => ENTRY[f.k] === undefined || Number.isNaN(ENTRY[f.k])).map(f => f.label); }
